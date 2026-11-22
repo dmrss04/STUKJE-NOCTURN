@@ -1,6 +1,6 @@
 # Stukje NOCTURN
 
-Sintetizador semi-modular original (VST3 + Standalone, Windows 64-bit) para techno escuro: baixos profundos, leads distorcidos e pads cinematográficos.
+Sintetizador semi-modular original (Model N-01) (VST3 + Standalone, Windows 64-bit) para techno escuro: baixos profundos, leads distorcidos e pads cinematográficos.
 
 ## Instalar
 Corre `Stukje-NOCTURN-1.0.0-Windows-Setup.exe`. O instalador deixa-te escolher:
@@ -10,7 +10,7 @@ Corre `Stukje-NOCTURN-1.0.0-Windows-Setup.exe`. O instalador deixa-te escolher:
 Depois, na tua DAW, faz um "rescan" dos plugins e procura **Stukje NOCTURN** nos instrumentos.
 
 ## Arquitetura do som
-Vermelho = caminho do áudio, ciano = controlo e modulação.
+Clica na placa **NOCTURN** (canto superior esquerdo) para escolher a cor de destaque (violeta ou vermelho) e o acabamento (escuro ou claro). A escolha fica guardada.
 
 | Secção | O que faz |
 |---|---|

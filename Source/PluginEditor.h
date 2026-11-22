@@ -12,6 +12,8 @@ public:
     ~NocturnContent() override;
     void paint (juce::Graphics&) override;
     void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
 
     static constexpr int W = 1320, H = 960;
 
@@ -21,6 +23,9 @@ private:
     void showPresetMenu();
     void savePreset();
     void updatePresetLabel();
+    void showThemeMenu();
+    void applyKeyboardColours();
+    juce::Rectangle<float> nameplate { 28.0f, 13.0f, 330.0f, 42.0f };
 
     ms::ui::Knob& knob (const juce::String& pid, const juce::String& label, juce::Colour c = ms::ui::col::red);
     ms::ui::Selector& selector (const juce::String& pid, juce::Colour c = ms::ui::col::red, juce::StringArray labels = {});
@@ -39,7 +44,7 @@ private:
     ms::ui::PatchBay patchBay;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, presetBtn, saveBtn { "SAVE" };
     juce::MidiKeyboardComponent keyboard;
-    std::unique_ptr<juce::AlertWindow> saveWindow;
+    std::unique_ptr<juce::Component> saveOverlay;
     int voices = 0; float level = 0;
 };
 

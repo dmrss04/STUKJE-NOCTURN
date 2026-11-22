@@ -4,11 +4,11 @@
 
 <p align="center">
   <img src="docs/images/logo.png" alt="NOCTURN logo" width="96"><br>
-  <b>A semi-modular dark matter synthesizer for deep, distorted, cinematic techno.</b>
+  <b>A semi-modular synthesizer for deep, distorted, cinematic techno.</b>
 </p>
 
 <p align="center">
-  <a href="https://github.com/dmrss04/STUKJE-NOCTURN/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v1.1.0-ff2a3c?style=for-the-badge"></a>
+  <a href="https://github.com/dmrss04/STUKJE-NOCTURN/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v1.1.0-a066ff?style=for-the-badge"></a>
   <img alt="Format" src="https://img.shields.io/badge/format-VST3%20%7C%20Standalone-15151c?style=for-the-badge">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64-15151c?style=for-the-badge">
   <img alt="Built with JUCE" src="https://img.shields.io/badge/built%20with-JUCE%208-38e6ff?style=for-the-badge&labelColor=15151c">
@@ -18,7 +18,7 @@
 
 **NOCTURN** is a dual-oscillator, semi-modular synthesizer built around a pair of screaming two-pole filters and a virtual cable patch bay. It was designed for the darker end of electronic music: the menacing, overdriven basses and leads of industrial techno, and the vast, glowing pads and arpeggios of cinematic melodic techno.
 
-It ships with **40 factory presets**, a built-in **arpeggiator**, and an original interface styled like worn, machined metal hardware. Red marks the audio path, cyan marks modulation, and amber marks performance controls.
+It ships with **40 factory presets**, a built-in **arpeggiator**, and an original interface styled like worn, machined metal hardware, with a single violet accent (red and a light finish are one click away).
 
 <p align="center">
   <img src="docs/images/screenshot.png" alt="NOCTURN interface" width="100%">
@@ -36,6 +36,16 @@ It ships with **40 factory presets**, a built-in **arpeggiator**, and an origina
 - **Built-in effects:** drive (Warm, Hard, Fold, Crush), stereo chorus, tempo-synced ping-pong delay, and a large 8-line FDN reverb.
 - **2× oversampled** voice and drive path, a soft output ceiling and a DC blocker, so the filters can go wild without wrecking your mix.
 - **Hardware-style interface:** brushed and worn metal plates, screws, machined knobs with LED rings and hex-nut patch jacks. It resizes from 60% to 160%, and includes live filter-response and envelope displays, an oscilloscope and a playable keyboard.
+
+## Themes
+
+Click the **NOCTURN** nameplate to switch the accent colour (**violet** or **red**) and the finish (**dark** or **light** brushed aluminium). Your choice is remembered for every instance.
+
+<p align="center">
+  <img src="docs/images/theme-violet.png" alt="Violet, dark" width="32%">
+  <img src="docs/images/theme-red.png" alt="Red, dark" width="32%">
+  <img src="docs/images/theme-light.png" alt="Violet, light" width="32%">
+</p>
 
 ## The patch bay
 

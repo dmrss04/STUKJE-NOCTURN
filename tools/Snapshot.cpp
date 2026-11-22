@@ -12,6 +12,12 @@ int main (int argc, char** argv)
     {
         std::unique_ptr<juce::AudioProcessorEditor> ed (proc->createEditor());
         ed->setSize (NocturnContent::W, NocturnContent::H);
+        if (argc > 3)
+        {
+            const juce::String t (argv[3]);   // e.g. "light", "red", "light-red"
+            ms::ui::applyTheme (t.contains ("light"), t.contains ("red") ? 1 : 0);
+            ed->resized(); ed->repaint();
+        }
         auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.5f);
         out.deleteFile();
         juce::FileOutputStream os (out);

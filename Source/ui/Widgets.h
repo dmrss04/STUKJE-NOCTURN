@@ -47,7 +47,7 @@ public:
         auto r = getLocalBounds().removeFromBottom (16);
         const bool showValue = slider.isMouseOverOrDragging() && param != nullptr;
         g.setFont (showValue ? fMedium (11.0f) : fMedium (10.0f, 0.12f));
-        g.setColour (showValue ? col::text : col::textDim);
+        g.setColour (showValue ? col::ink : col::inkDim);
         juce::String t = label;
         if (showValue)
         {
@@ -72,8 +72,7 @@ private:
 class Selector : public juce::Component
 {
 public:
-    Selector (APVTS& s, const juce::String& paramId, juce::Colour accent = col::red, juce::StringArray labels = {})
-        : colour (accent)
+    Selector (APVTS& s, const juce::String& paramId, juce::Colour = {}, juce::StringArray labels = {})
     {
         auto* p = s.getParameter (paramId);
         if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (p)) items = labels.isEmpty() ? c->choices : labels;
@@ -83,6 +82,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat().reduced (0.5f);
+        const auto colour = col::red;
         metal::drawRecess (g, r, 4.0f);
         const float w = r.getWidth() / (float) std::max (1, items.size());
         for (int i = 0; i < items.size(); ++i)
@@ -109,7 +109,7 @@ public:
     void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
 private:
     int cellAt (int x) const { return items.isEmpty() ? -1 : juce::jlimit (0, items.size() - 1, x * items.size() / std::max (1, getWidth())); }
-    juce::StringArray items; juce::Colour colour; int index = 0, hover = -1;
+    juce::StringArray items; int index = 0, hover = -1;
     std::unique_ptr<juce::ParameterAttachment> attachment;
 };
 
@@ -117,8 +117,8 @@ private:
 class Toggle : public juce::Component
 {
 public:
-    Toggle (APVTS& s, const juce::String& paramId, const juce::String& text, juce::Colour accent = col::red)
-        : label (text), colour (accent)
+    Toggle (APVTS& s, const juce::String& paramId, const juce::String& text, juce::Colour = {})
+        : label (text)
     {
         attachment = std::make_unique<juce::ParameterAttachment> (*s.getParameter (paramId), [this] (float v) { on = v > 0.5f; repaint(); });
         attachment->sendInitialUpdate();
@@ -126,6 +126,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat().reduced (0.5f);
+        const auto colour = col::red;
         juce::ColourGradient cap (juce::Colour (0xff2c2c33), 0, r.getY(), juce::Colour (0xff141418), 0, r.getBottom(), false);
         g.setColour (juce::Colours::black.withAlpha (0.6f)); g.fillRoundedRectangle (r.translated (0, 1.5f), 4.0f);
         g.setGradientFill (cap); g.fillRoundedRectangle (r, 4.0f);
@@ -141,7 +142,7 @@ public:
     }
     void mouseDown (const juce::MouseEvent&) override { attachment->setValueAsCompleteGesture (on ? 0.0f : 1.0f); }
 private:
-    juce::String label; juce::Colour colour; bool on = false;
+    juce::String label; bool on = false;
     std::unique_ptr<juce::ParameterAttachment> attachment;
 };
 
@@ -243,12 +244,13 @@ class EnvDisplay : public juce::Component, private juce::Timer
 {
 public:
     EnvDisplay (APVTS& s, juce::String d, juce::String a, juce::String dd, juce::String su, juce::String re, juce::Colour c)
-        : apvts (s), ids { d, a, dd, su, re }, colour (c) { startTimerHz (20); }
+        : apvts (s), ids { d, a, dd, su, re } { juce::ignoreUnused (c); startTimerHz (20); }
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat();
         metal::drawRecess (g, r, 5.0f);
         auto pr = r.reduced (8, 7);
+        const auto colour = col::red;
         auto t = [] (float s) { return std::log1p (s * 12.0f); };
         const float dl = ids[0].isEmpty() ? 0.0f : t (val (0)), at = t (val (1)), de = t (val (2)), su = val (3), re = t (val (4));
         const float hold = 0.6f;
@@ -275,6 +277,6 @@ private:
         float s = 0; for (int i = 0; i < 5; ++i) s += val (i) * (float) (i + 1) * 1.37f;
         if (s != last) { last = s; repaint(); }
     }
-    APVTS& apvts; std::array<juce::String, 5> ids; juce::Colour colour; float last = -1;
+    APVTS& apvts; std::array<juce::String, 5> ids; float last = -1;
 };
 } // namespace ms::ui

@@ -9,7 +9,7 @@ PatchBay::PatchBay (APVTS& s) : apvts (s)
         auto& sl = slots[(size_t) i];
         sl.amount.setSliderStyle (juce::Slider::LinearHorizontal);
         sl.amount.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
-        sl.amount.getProperties().set ("accent", (juce::int64) cableColour (i).getARGB());
+        sl.amount.getProperties().set ("cable", i);
         sl.amount.setDoubleClickReturnValue (true, 0.0);
         sl.amount.setTooltip ("Cable depth (double-click to zero)");
         addAndMakeVisible (sl.amount);
@@ -194,7 +194,7 @@ void PatchBay::paint (juce::Graphics& g)
     const auto& dnFull = destNames();
 
     // header hint
-    g.setColour (col::textFaint); g.setFont (fRegular (10.0f));
+    g.setColour (col::inkFaint); g.setFont (fRegular (10.0f));
     g.drawText ("drag OUT -> IN  |  right-click a cable to unplug", getLocalBounds().removeFromTop (30).reduced (14, 0),
                 juce::Justification::centredRight);
 
@@ -212,7 +212,7 @@ void PatchBay::paint (juce::Graphics& g)
     {
         bool used = false; for (int i = 0; i < kNumModSlots; ++i) used |= (src[i] == s && dst[i] > 0);
         auto c = srcJack (s);
-        g.setColour (used ? col::cyan : col::textDim);
+        g.setColour (used ? col::accentInk : col::inkDim);
         g.drawText (sn[s], juce::Rectangle<float> (c.x - 30, c.y - 34, 60, 14), juce::Justification::centred);
         drawJack (g, c, used || dragSource == s, col::cyan);
     }
@@ -220,7 +220,7 @@ void PatchBay::paint (juce::Graphics& g)
     {
         bool used = false; for (int i = 0; i < kNumModSlots; ++i) used |= (dst[i] == d && src[i] > 0);
         auto c = dstJack (d);
-        g.setColour (used || hoverDest == d ? col::red : col::textDim);
+        g.setColour (used || hoverDest == d ? col::accentInk : col::inkDim);
         g.drawText (dn[d], juce::Rectangle<float> (c.x - 26, c.y + 15, 52, 13), juce::Justification::centred);
         drawJack (g, c, used || hoverDest == d, col::red);
     }

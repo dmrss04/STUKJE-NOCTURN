@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "Theme.h"
 
 // Procedural brushed / worn metal used for the hardware look.
 namespace ms::ui::metal
@@ -80,7 +81,8 @@ inline void drawPlate (juce::Graphics& g, juce::Rectangle<float> r, int seed, bo
         // light falloff from the top
         g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.06f), 0, r.getY(), juce::Colours::black.withAlpha (0.28f), 0, r.getBottom(), false));
         g.fillRect (r);
-        g.setColour (juce::Colours::black.withAlpha (0.30f)); g.fillRect (r);
+        if (theme().light) { g.setColour (juce::Colour (0xffd2d2d6).withAlpha (0.70f)); g.fillRect (r); }
+        else { g.setColour (juce::Colours::black.withAlpha (0.30f)); g.fillRect (r); }
         // diagonal sheen like light catching brushed aluminium
         g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.07f), r.getX(), r.getY(),
                                                  juce::Colours::transparentWhite, r.getX() + r.getWidth() * 0.45f, r.getY() + r.getHeight() * 0.9f, false));
@@ -91,7 +93,7 @@ inline void drawPlate (juce::Graphics& g, juce::Rectangle<float> r, int seed, bo
             const float t = rnd.nextFloat();
             const int side = rnd.nextInt (4);
             const float len = 10.0f + rnd.nextFloat() * 50.0f;
-            g.setColour (juce::Colours::white.withAlpha (0.03f + rnd.nextFloat() * 0.05f));
+            g.setColour ((theme().light ? juce::Colours::black : juce::Colours::white).withAlpha (0.03f + rnd.nextFloat() * 0.05f));
             if (side == 0)      g.fillRect (r.getX() + t * r.getWidth(), r.getY(), len, 2.0f + rnd.nextFloat() * 2.0f);
             else if (side == 1) g.fillRect (r.getX() + t * r.getWidth(), r.getBottom() - 3.0f, len, 2.0f + rnd.nextFloat() * 2.0f);
             else if (side == 2) g.fillRect (r.getX(), r.getY() + t * r.getHeight(), 2.5f, len);

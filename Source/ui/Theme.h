@@ -2,32 +2,81 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "BinaryData.h"
 
-// Visual identity: obsidian black, red for the audio path, cyan for control/modulation.
+// Visual identity: worn metal hardware with a single accent colour (violet by default, red optional),
+// in a dark or a light (brushed aluminium) finish. Values are switchable at runtime via applyTheme().
 namespace ms::ui
 {
 namespace col
 {
-inline const juce::Colour bg       { 0xff060609 };
-inline const juce::Colour panel    { 0xff0d0d12 };
-inline const juce::Colour panelHi  { 0xff15151c };
-inline const juce::Colour line     { 0xff24242e };
-inline const juce::Colour lineHi   { 0xff34343f };
-inline const juce::Colour text     { 0xffdcdce4 };
-inline const juce::Colour textDim  { 0xff7c7c8a };
-inline const juce::Colour textFaint{ 0xff4a4a56 };
-inline const juce::Colour red      { 0xffff2a3c };
-inline const juce::Colour redDeep  { 0xff8a0f1b };
-inline const juce::Colour cyan     { 0xff38e6ff };
-inline const juce::Colour cyanDeep { 0xff0b5a66 };
-inline const juce::Colour amber    { 0xffffb03a };
+inline juce::Colour bg       { 0xff060609 };
+inline juce::Colour panel    { 0xff0d0d12 };
+inline juce::Colour panelHi  { 0xff15151c };
+inline juce::Colour line     { 0xff24242e };
+inline juce::Colour lineHi   { 0xff34343f };
+// text drawn on dark surfaces (screens, buttons, recesses) - same in both finishes
+inline juce::Colour text     { 0xffdcdce4 };
+inline juce::Colour textDim  { 0xff7c7c8a };
+inline juce::Colour textFaint{ 0xff4a4a56 };
+// text printed directly on the faceplate - follows the finish
+inline juce::Colour ink      { 0xffdcdce4 };
+inline juce::Colour inkDim   { 0xff8a8a96 };
+inline juce::Colour inkFaint { 0xff5a5a66 };
+inline juce::Colour silk     { 0xffe6e3dc };
+// accent
+inline juce::Colour red      { 0xffa066ff };
+inline juce::Colour redDeep  { 0xff3e1c78 };
+inline juce::Colour cyan     { 0xffa066ff };
+inline juce::Colour cyanDeep { 0xff3e1c78 };
+inline juce::Colour amber    { 0xffffb03a };
+inline juce::Colour accentInk{ 0xffa066ff }; // accent used for text printed on the faceplate
 }
 
-inline const juce::Colour& cableColour (int slot)
+struct ThemeState { bool light = false; int accent = 0; }; // accent 0 = violet, 1 = red
+inline ThemeState& theme() { static ThemeState t; return t; }
+
+inline void applyTheme (bool light, int accent)
 {
-    static const juce::Colour c[] { juce::Colour (0xffff2a3c), juce::Colour (0xff38e6ff), juce::Colour (0xffffb03a),
-                                    juce::Colour (0xffb26bff), juce::Colour (0xff8cff5a), juce::Colour (0xffff4fd8),
-                                    juce::Colour (0xffff7a2a), juce::Colour (0xffd8f4ff) };
-    return c[slot & 7];
+    theme() = { light, accent };
+    const bool red = accent == 1;
+    col::red = col::cyan = red ? juce::Colour (0xffff2a3c) : juce::Colour (0xffa066ff);
+    col::redDeep = col::cyanDeep = red ? juce::Colour (0xff8a0f1b) : juce::Colour (0xff3e1c78);
+    col::accentInk = light ? col::red.darker (0.55f) : col::red;
+    if (light)
+    {
+        col::ink = juce::Colour (0xff1c1c21); col::inkDim = juce::Colour (0xff3d3d45);
+        col::inkFaint = juce::Colour (0xff66666e); col::silk = juce::Colour (0xff151518);
+    }
+    else
+    {
+        col::ink = juce::Colour (0xffdcdce4); col::inkDim = juce::Colour (0xff8a8a96);
+        col::inkFaint = juce::Colour (0xff5a5a66); col::silk = juce::Colour (0xffe6e3dc);
+    }
+}
+
+// Theme choice is shared by every instance and remembered between sessions.
+inline juce::PropertiesFile& settings()
+{
+    static juce::PropertiesFile f ([]
+    {
+        juce::PropertiesFile::Options o;
+        o.applicationName = "NOCTURN"; o.filenameSuffix = ".settings"; o.folderName = "Stukje";
+        o.osxLibrarySubFolder = "Application Support";
+        return o;
+    }());
+    return f;
+}
+inline void loadTheme() { applyTheme (settings().getBoolValue ("lightTheme", false), settings().getIntValue ("accent", 0)); }
+inline void saveTheme() { settings().setValue ("lightTheme", theme().light); settings().setValue ("accent", theme().accent); settings().saveIfNeeded(); }
+
+inline juce::Colour cableColour (int slot)
+{
+    static const juce::Colour violet[] { juce::Colour (0xffa066ff), juce::Colour (0xffd9c2ff), juce::Colour (0xffff5ce1),
+                                         juce::Colour (0xff6f7bff), juce::Colour (0xffc58cff), juce::Colour (0xffefe8ff),
+                                         juce::Colour (0xff7d3cff), juce::Colour (0xffff8fd0) };
+    static const juce::Colour red[] { juce::Colour (0xffff2a3c), juce::Colour (0xffffb0b6), juce::Colour (0xffff7a2a),
+                                      juce::Colour (0xffc2142b), juce::Colour (0xffff5c8a), juce::Colour (0xfff2e6e6),
+                                      juce::Colour (0xffffb03a), juce::Colour (0xffd64a6e) };
+    return (theme().accent == 1 ? red : violet)[slot & 7];
 }
 
 struct Fonts
@@ -126,7 +175,7 @@ public:
     // Rotary knob: machined dark body, glowing value arc (bipolar aware).
     void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider& s) override
     {
-        const auto accent = s.getProperties().contains ("accent") ? juce::Colour ((juce::uint32) (juce::int64) s.getProperties()["accent"]) : col::red;
+        const auto accent = col::red;
         const bool bipolar = s.getProperties()["bipolar"];
         const bool dim = s.getProperties()["dim"];
         auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h);
@@ -187,7 +236,7 @@ public:
     void drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float, float,
                            juce::Slider::SliderStyle, juce::Slider& s) override
     {
-        auto accent = s.getProperties().contains ("accent") ? juce::Colour ((juce::uint32) (juce::int64) s.getProperties()["accent"]) : col::cyan;
+        auto accent = s.getProperties().contains ("cable") ? cableColour ((int) s.getProperties()["cable"]) : col::cyan;
         auto r = juce::Rectangle<float> ((float) x, (float) y + (float) h * 0.5f - 3.0f, (float) w, 6.0f);
         g.setColour (col::bg); g.fillRoundedRectangle (r, 3.0f);
         g.setColour (col::line); g.drawRoundedRectangle (r, 3.0f, 1.0f);

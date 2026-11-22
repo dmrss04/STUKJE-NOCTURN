@@ -5,6 +5,63 @@ using namespace ms::ui;
 namespace id = ms::id;
 
 //==============================================================================
+// In-plugin "save preset" panel (scales with the UI, large name field).
+class SaveOverlay : public juce::Component
+{
+public:
+    SaveOverlay (const juce::String& initial, std::function<void (const juce::String&)> save, std::function<void()> close)
+        : onSave (std::move (save)), onClose (std::move (close))
+    {
+        name.setFont (fMedium (18.0f));
+        name.setText (initial, false);
+        name.setJustification (juce::Justification::centredLeft);
+        name.setIndents (12, 0);
+        name.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff050507));
+        name.setColour (juce::TextEditor::textColourId, col::text);
+        name.setColour (juce::TextEditor::highlightColourId, col::red.withAlpha (0.35f));
+        name.setColour (juce::TextEditor::outlineColourId, juce::Colours::black);
+        name.setColour (juce::TextEditor::focusedOutlineColourId, col::red);
+        name.setColour (juce::CaretComponent::caretColourId, col::red);
+        name.onReturnKey = [this] { commit(); };
+        name.onEscapeKey = [this] { onClose(); };
+        addAndMakeVisible (name);
+        for (auto* b : { &saveBtn, &cancelBtn }) addAndMakeVisible (b);
+        saveBtn.onClick = [this] { commit(); };
+        cancelBtn.onClick = [this] { onClose(); };
+    }
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (juce::Colours::black.withAlpha (0.62f));
+        metal::drawPlate (g, box.toFloat(), 77);
+        g.setFont (fSemi (12.0f, 0.25f)); g.setColour (col::silk);
+        g.drawText ("SAVE PRESET", box.getX() + 28, box.getY() + 18, 300, 16, juce::Justification::left);
+        g.setColour (col::red); g.fillRoundedRectangle ((float) box.getX() + 28, (float) box.getY() + 40, 26.0f, 2.5f, 1.0f);
+        g.setFont (fRegular (11.0f)); g.setColour (col::inkDim);
+        g.drawText ("Saved to Documents\\Stukje\\NOCTURN\\Presets", box.getX() + 28, box.getBottom() - 34, 360, 14, juce::Justification::left);
+    }
+    void resized() override
+    {
+        box = getLocalBounds().withSizeKeepingCentre (520, 200);
+        auto r = box.reduced (28).withTrimmedTop (30);
+        name.setBounds (r.removeFromTop (46));
+        r.removeFromTop (16);
+        auto row = r.removeFromTop (34);
+        saveBtn.setBounds (row.removeFromRight (110));
+        row.removeFromRight (10);
+        cancelBtn.setBounds (row.removeFromRight (110));
+    }
+    void focusName() { name.grabKeyboardFocus(); name.selectAll(); }
+    void mouseDown (const juce::MouseEvent& e) override { if (! box.contains (e.getPosition())) onClose(); }
+private:
+    void commit() { if (name.getText().trim().isNotEmpty()) onSave (name.getText()); onClose(); }
+    juce::TextEditor name;
+    juce::TextButton saveBtn { "SAVE" }, cancelBtn { "CANCEL" };
+    juce::Rectangle<int> box;
+    std::function<void (const juce::String&)> onSave;
+    std::function<void()> onClose;
+};
+
+//==============================================================================
 NocturnContent::NocturnContent (NocturnProcessor& p)
     : proc (p),
       scope (p.engine),
@@ -14,6 +71,7 @@ NocturnContent::NocturnContent (NocturnProcessor& p)
       patchBay (p.apvts),
       keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard)
 {
+    loadTheme();
     const auto R = col::red, C = col::cyan;
 
     // VCO 1
@@ -48,10 +106,10 @@ NocturnContent::NocturnContent (NocturnProcessor& p)
     knob (id::revSize, "SIZE"); knob (id::revDamp, "DAMP"); knob (id::revMix, "MIX");
     knob (id::masterVol, "MASTER");
     // Perform: glide + arpeggiator
-    knob (id::glide, "GLIDE", col::amber); selector (id::glideMode, col::amber, { "ALWAYS", "LEGATO" });
-    toggle (id::arpOn, "ARP", col::amber); toggle (id::arpLatch, "LATCH", col::amber);
-    selector (id::arpMode, col::amber); selector (id::arpOct, col::amber, { "1 OCT", "2 OCT", "3 OCT", "4 OCT" });
-    combo (id::arpDiv); knob (id::arpGate, "GATE", col::amber); knob (id::arpSwing, "SWING", col::amber);
+    knob (id::glide, "GLIDE", col::red); selector (id::glideMode, col::red, { "ALWAYS", "LEGATO" });
+    toggle (id::arpOn, "ARP", col::red); toggle (id::arpLatch, "LATCH", col::red);
+    selector (id::arpMode, col::red); selector (id::arpOct, col::red, { "1 OCT", "2 OCT", "3 OCT", "4 OCT" });
+    combo (id::arpDiv); knob (id::arpGate, "GATE", col::red); knob (id::arpSwing, "SWING", col::red);
 
     for (juce::Component* c : { (juce::Component*) &scope, (juce::Component*) &filterDisplay, (juce::Component*) &modEnvDisplay,
                                 (juce::Component*) &ampEnvDisplay, (juce::Component*) &patchBay })
@@ -64,15 +122,7 @@ NocturnContent::NocturnContent (NocturnProcessor& p)
     saveBtn.onClick = [this] { savePreset(); };
     prevBtn.setTooltip ("Previous preset"); nextBtn.setTooltip ("Next preset"); saveBtn.setTooltip ("Save as user preset");
 
-    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour (0xff17171d));
-    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour (0xff050507));
-    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, col::bg);
-    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, col::red.withAlpha (0.25f));
-    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, col::red.withAlpha (0.75f));
-    keyboard.setColour (juce::MidiKeyboardComponent::shadowColourId, juce::Colours::black.withAlpha (0.5f));
-    keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonBackgroundColourId, col::panel);
-    keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonArrowColourId, col::textDim);
-    keyboard.setColour (juce::MidiKeyboardComponent::textLabelColourId, col::textFaint);
+    applyKeyboardColours();
     keyboard.setLowestVisibleKey (24);
     keyboard.setWantsKeyboardFocus (false);
     addAndMakeVisible (keyboard);
@@ -222,7 +272,7 @@ void NocturnContent::resized()
 
     // ---- row D: perform (glide + arp) and keyboard ---------------------------------
     const int yD = yC + hC + gap, hD = H - yD - 12;
-    auto pf = add (m, yD, 720, hD, "13", "PERFORM", col::amber).reduced (12).withTrimmedTop (22);
+    auto pf = add (m, yD, 720, hD, "13", "PERFORM", col::red).reduced (12).withTrimmedTop (22);
     {
         auto glideCol = pf.removeFromLeft (84);
         at (id::glide).setBounds (glideCol);
@@ -247,11 +297,16 @@ void NocturnContent::resized()
 void NocturnContent::paint (juce::Graphics& g)
 {
     // backdrop: dark brushed faceplate with a faint coloured glow
+    const bool light = theme().light;
     g.drawImage (metal::backplate(), getLocalBounds().toFloat(), juce::RectanglePlacement::fillDestination);
-    g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRect (getLocalBounds());
-    juce::ColourGradient glow (col::redDeep.withAlpha (0.20f), 160, 0, juce::Colours::transparentBlack, 160, 420, true);
-    g.setGradientFill (glow); g.fillRect (getLocalBounds());
-    juce::ColourGradient vignette (juce::Colours::transparentBlack, (float) W * 0.5f, (float) H * 0.45f, juce::Colours::black.withAlpha (0.45f), 0, 0, true);
+    if (light) { g.setColour (juce::Colour (0xffb4b4ba).withAlpha (0.72f)); g.fillRect (getLocalBounds()); }
+    else
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRect (getLocalBounds());
+        juce::ColourGradient glow (col::redDeep.withAlpha (0.20f), 160, 0, juce::Colours::transparentBlack, 160, 420, true);
+        g.setGradientFill (glow); g.fillRect (getLocalBounds());
+    }
+    juce::ColourGradient vignette (juce::Colours::transparentBlack, (float) W * 0.5f, (float) H * 0.45f, juce::Colours::black.withAlpha (light ? 0.22f : 0.45f), 0, 0, true);
     g.setGradientFill (vignette); g.fillRect (getLocalBounds());
     for (auto p : { juce::Point<float> (7, 7), juce::Point<float> ((float) W - 7, 7), juce::Point<float> (7, (float) H - 7), juce::Point<float> ((float) W - 7, (float) H - 7) })
         metal::drawScrew (g, p, 4.5f, 0.6f);
@@ -283,7 +338,7 @@ void NocturnContent::paint (juce::Graphics& g)
             g.setColour (juce::Colours::white.withAlpha (0.16f)); g.drawText (t, r.translated (0, 1.0f), juce::Justification::left);
             g.setColour (face); g.drawText (t, r, juce::Justification::left);
         };
-        g.setColour (col::red); g.fillRoundedRectangle (np.getX() + 24, np.getY() + 12, 3.0f, 18.0f, 1.0f);
+        g.setColour (col::red); g.fillRoundedRectangle (np.getX() + 24, np.getY() + 11.5f, 3.0f, 24.5f, 1.0f); // spans STUKJE cap-top to NOCTURN baseline
         stamp ("STUKJE", fSemi (8.5f, 0.45f), { np.getX() + 34, np.getY() + 9, 80, 10 }, juce::Colour (0xff9d9a94));
         stamp ("NOCTURN", fSemi (22.0f, 0.42f), { np.getX() + 33, np.getY() + 17, 200, 24 }, juce::Colour (0xffd9d6cf));
         // model designation, silkscreened
@@ -301,8 +356,8 @@ void NocturnContent::paint (juce::Graphics& g)
 
     // voice / level readout
     g.setFont (fMedium (9.5f, 0.2f));
-    g.setColour (col::textFaint); g.drawText ("VOICES", 900, 18, 60, 12, juce::Justification::left);
-    g.setColour (voices > 0 ? col::red : col::textDim); g.setFont (fSemi (15.0f));
+    g.setColour (col::inkFaint); g.drawText ("VOICES", 900, 18, 60, 12, juce::Justification::left);
+    g.setColour (voices > 0 ? col::accentInk : col::inkDim); g.setFont (fSemi (15.0f));
     g.drawText (juce::String (voices), 900, 30, 60, 18, juce::Justification::left);
     {
         auto meter = juce::Rectangle<float> (955, 20, 40, 6);
@@ -311,7 +366,7 @@ void NocturnContent::paint (juce::Graphics& g)
         const float lv = juce::jlimit (0.0f, 1.0f, level);
         g.setColour (lv > 0.89f ? col::amber : col::red);
         g.fillRoundedRectangle (meter.withWidth (meter.getWidth() * lv), 3);
-        g.setColour (col::textFaint); g.setFont (fMedium (9.5f, 0.2f));
+        g.setColour (col::inkFaint); g.setFont (fMedium (9.5f, 0.2f));
         g.drawText ("OUT", 955, 30, 40, 14, juce::Justification::left);
     }
 
@@ -322,11 +377,11 @@ void NocturnContent::paint (juce::Graphics& g)
         auto r = s.r.toFloat();
         metal::drawPlate (g, r, seed++);
         // silkscreened header
-        g.setColour (s.accent); g.fillRoundedRectangle (r.getX() + 20, r.getY() + 13, 12, 2.5f, 1.0f);
-        g.setColour (s.accent.withAlpha (0.25f)); g.fillRoundedRectangle (r.getX() + 18, r.getY() + 11, 16, 6.5f, 3.0f);
-        g.setFont (fSemi (9.5f, 0.2f)); g.setColour (s.accent.withAlpha (0.9f));
+        g.setColour (col::red); g.fillRoundedRectangle (r.getX() + 20, r.getY() + 13, 12, 2.5f, 1.0f);
+        g.setColour (col::red.withAlpha (0.25f)); g.fillRoundedRectangle (r.getX() + 18, r.getY() + 11, 16, 6.5f, 3.0f);
+        g.setFont (fSemi (9.5f, 0.2f)); g.setColour (col::accentInk);
         g.drawText (s.idx, (int) r.getX() + 38, (int) r.getY() + 7, 20, 14, juce::Justification::left);
-        g.setFont (fSemi (11.0f, 0.22f)); g.setColour (juce::Colour (0xffe6e3dc).withAlpha (0.9f));
+        g.setFont (fSemi (11.0f, 0.22f)); g.setColour (col::silk.withAlpha (0.92f));
         g.drawText (s.title, (int) r.getX() + 58, (int) r.getY() + 7, 300, 14, juce::Justification::left);
     }
 
@@ -344,7 +399,7 @@ void NocturnContent::paint (juce::Graphics& g)
             g.setColour (juce::Colours::black.withAlpha (0.28f)); g.fillRoundedRectangle (c.toFloat(), 6.0f);
             g.setColour (juce::Colours::black.withAlpha (0.7f)); g.drawRoundedRectangle (c.toFloat().reduced (0.5f), 6.0f, 1.0f);
             g.setColour (juce::Colours::white.withAlpha (0.07f)); g.drawLine ((float) c.getX() + 6, (float) c.getBottom() + 0.5f, (float) c.getRight() - 6, (float) c.getBottom() + 0.5f, 1.0f);
-            g.setFont (fSemi (9.5f, 0.25f)); g.setColour (col::textDim);
+            g.setFont (fSemi (9.5f, 0.25f)); g.setColour (col::inkDim);
             g.drawText (names[i], c.getX() + 8, c.getY() + 18, 60, 14, juce::Justification::left);
         }
     }
@@ -366,6 +421,55 @@ void NocturnContent::timerCallback()
     dimIf ("lfo2_rate", "lfo2_sync");
     byId["lfo1_div"]->setAlpha (proc.apvts.getRawParameterValue ("lfo1_sync")->load() > 0.5f ? 1.0f : 0.4f);
     byId["lfo2_div"]->setAlpha (proc.apvts.getRawParameterValue ("lfo2_sync")->load() > 0.5f ? 1.0f : 0.4f);
+}
+
+void NocturnContent::applyKeyboardColours()
+{
+    const bool light = theme().light;
+    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, light ? juce::Colour (0xffe9e9ec) : juce::Colour (0xff17171d));
+    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, light ? juce::Colour (0xff1a1a1f) : juce::Colour (0xff050507));
+    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, light ? juce::Colour (0xff9a9aa2) : col::bg);
+    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, col::red.withAlpha (0.25f));
+    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, col::red.withAlpha (0.75f));
+    keyboard.setColour (juce::MidiKeyboardComponent::shadowColourId, juce::Colours::black.withAlpha (light ? 0.25f : 0.5f));
+    keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonBackgroundColourId, light ? juce::Colour (0xffc8c8cc) : col::panel);
+    keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonArrowColourId, col::inkDim);
+    keyboard.setColour (juce::MidiKeyboardComponent::textLabelColourId, col::inkFaint);
+    keyboard.repaint();
+}
+
+void NocturnContent::mouseMove (const juce::MouseEvent& e)
+{
+    setMouseCursor (nameplate.contains (e.position) ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
+void NocturnContent::mouseDown (const juce::MouseEvent& e)
+{
+    if (nameplate.contains (e.position)) showThemeMenu();
+}
+
+void NocturnContent::showThemeMenu()
+{
+    juce::PopupMenu m;
+    m.addSectionHeader ("ACCENT");
+    m.addItem (1, "Violet", true, theme().accent == 0);
+    m.addItem (2, "Red", true, theme().accent == 1);
+    m.addSectionHeader ("FINISH");
+    m.addItem (3, "Dark", true, ! theme().light);
+    m.addItem (4, "Light", true, theme().light);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (nameplate.toNearestInt()))
+                                                .withMinimumWidth (180),
+                     [sp = juce::Component::SafePointer<NocturnContent> (this)] (int r)
+                     {
+                         if (sp == nullptr || r <= 0) return;
+                         auto t = theme();
+                         if (r == 1) t.accent = 0; else if (r == 2) t.accent = 1;
+                         else if (r == 3) t.light = false; else if (r == 4) t.light = true;
+                         applyTheme (t.light, t.accent);
+                         saveTheme();
+                         sp->applyKeyboardColours();
+                         sp->repaint();
+                     });
 }
 
 void NocturnContent::updatePresetLabel()
@@ -405,17 +509,14 @@ void NocturnContent::showPresetMenu()
 
 void NocturnContent::savePreset()
 {
-    saveWindow = std::make_unique<juce::AlertWindow> ("Save preset", "Name for this sound:", juce::MessageBoxIconType::NoIcon);
-    saveWindow->addTextEditor ("name", proc.presets.getCurrentName());
-    saveWindow->addButton ("SAVE", 1, juce::KeyPress (juce::KeyPress::returnKey));
-    saveWindow->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-    saveWindow->enterModalState (true, juce::ModalCallbackFunction::create ([this] (int r)
-    {
-        if (r == 1 && saveWindow != nullptr)
-            proc.presets.saveUser (saveWindow->getTextEditorContents ("name"));
-        saveWindow.reset();
-        updatePresetLabel();
-    }), false);
+    auto ov = std::make_unique<SaveOverlay> (proc.presets.getCurrentName(),
+        [this] (const juce::String& n) { proc.presets.saveUser (n); },
+        [this] { juce::MessageManager::callAsync ([sp = juce::Component::SafePointer<NocturnContent> (this)]
+                 { if (sp) { sp->saveOverlay.reset(); sp->updatePresetLabel(); } }); });
+    addAndMakeVisible (*ov);
+    ov->setBounds (getLocalBounds());
+    ov->focusName();
+    saveOverlay = std::move (ov);
 }
 
 //==============================================================================
