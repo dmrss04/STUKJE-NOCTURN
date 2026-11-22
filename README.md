@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dmrss04/STUKJE-NOCTURN/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/dmrss04/STUKJE-NOCTURN?label=download&color=ff2a3c&style=for-the-badge"></a>
+  <a href="https://github.com/dmrss04/STUKJE-NOCTURN/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v1.0.0-ff2a3c?style=for-the-badge"></a>
   <img alt="Format" src="https://img.shields.io/badge/format-VST3%20%7C%20Standalone-15151c?style=for-the-badge">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64-15151c?style=for-the-badge">
   <img alt="Built with JUCE" src="https://img.shields.io/badge/built%20with-JUCE%208-38e6ff?style=for-the-badge&labelColor=15151c">
