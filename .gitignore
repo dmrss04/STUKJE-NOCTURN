@@ -1,0 +1,10 @@
+build/
+dist/
+# JUCE is a submodule (git clone --recursive)
+external/JUCE/
+*.user
+.vs/
+
+# third-party reference manuals (not ours to redistribute)
+*.pdf
+MS20_mini_MIDIimp.txt
