@@ -66,7 +66,7 @@ inline void drawScrew (juce::Graphics& g, juce::Point<float> c, float r, float a
 }
 
 // A raised, bevelled metal plate with worn edges and corner screws.
-inline void drawPlate (juce::Graphics& g, juce::Rectangle<float> r, int seed)
+inline void drawPlate (juce::Graphics& g, juce::Rectangle<float> r, int seed, bool screws = true)
 {
     juce::Random rnd (seed);
     // drop shadow
@@ -103,7 +103,7 @@ inline void drawPlate (juce::Graphics& g, juce::Rectangle<float> r, int seed)
     g.drawLine (r.getX() + 7, r.getY() + 0.8f, r.getRight() - 7, r.getY() + 0.8f, 1.0f);
     g.setColour (juce::Colours::black.withAlpha (0.8f));
     g.drawRoundedRectangle (r.reduced (0.5f), 7.0f, 1.0f);
-    // screws
+    if (! screws) return;
     const float s = 4.2f, in = 8.0f;
     for (auto p : { juce::Point<float> (r.getX() + in, r.getY() + in), juce::Point<float> (r.getRight() - in, r.getY() + in),
                     juce::Point<float> (r.getX() + in, r.getBottom() - in), juce::Point<float> (r.getRight() - in, r.getBottom() - in) })

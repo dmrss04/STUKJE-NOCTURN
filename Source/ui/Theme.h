@@ -107,10 +107,13 @@ public:
 
     void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override
     {
-        auto r = b.getLocalBounds().toFloat().reduced (0.5f);
-        g.setColour (down ? col::red.withAlpha (0.3f) : (over ? col::panelHi.brighter (0.08f) : col::panelHi));
-        g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (over ? col::red.withAlpha (0.7f) : col::line);
+        auto r = b.getLocalBounds().toFloat().reduced (0.5f, 1.5f);
+        g.setColour (juce::Colours::black.withAlpha (0.6f)); g.fillRoundedRectangle (r.translated (0, 1.5f), 4.0f);
+        juce::ColourGradient cap (juce::Colour (down ? 0xff1a1a1f : 0xff303037), 0, r.getY(), juce::Colour (0xff141418), 0, r.getBottom(), false);
+        g.setGradientFill (cap); g.fillRoundedRectangle (r, 4.0f);
+        g.setColour (juce::Colours::white.withAlpha (down ? 0.04f : 0.11f));
+        g.drawLine (r.getX() + 4, r.getY() + 0.8f, r.getRight() - 4, r.getY() + 0.8f, 1.0f);
+        g.setColour (over ? col::red.withAlpha (0.6f) : juce::Colours::black);
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
     }
 

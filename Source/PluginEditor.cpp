@@ -144,7 +144,7 @@ void NocturnContent::resized()
     nextBtn.setBounds (784, 16, 30, 30);
     saveBtn.setBounds (820, 16, 56, 30);
     scope.setBounds (1010, 12, 220, 40);
-    at (id::masterVol).setBounds (1244, 4, 62, 60);
+    at (id::masterVol).setBounds (1250, 7, 52, 54);
 
     // ---- row A ---------------------------------------------------------------------
     const int hA = 250;
@@ -256,24 +256,47 @@ void NocturnContent::paint (juce::Graphics& g)
     for (auto p : { juce::Point<float> (7, 7), juce::Point<float> ((float) W - 7, 7), juce::Point<float> (7, (float) H - 7), juce::Point<float> ((float) W - 7, (float) H - 7) })
         metal::drawScrew (g, p, 4.5f, 0.6f);
 
-    // ---- logo ----------------------------------------------------------------------
+    // ---- header strip + machined nameplate -------------------------------------------
+    metal::drawPlate (g, { 14.0f, 6.0f, (float) W - 28.0f, 56.0f }, 3, false);
     {
-        g.setFont (fMedium (10.0f, 0.55f)); g.setColour (col::textDim);
-        g.drawText ("STUKJE", 26, 12, 120, 12, juce::Justification::left);
-        auto logoFont = fSemi (30.0f, 0.32f);
-        g.setFont (logoFont);
-        for (int i = 3; i >= 1; --i)
+        const juce::Rectangle<float> np (28.0f, 13.0f, 330.0f, 42.0f);
+        // recessed badge: dark anodised insert with a chamfered edge
+        g.setColour (juce::Colours::black.withAlpha (0.7f)); g.fillRoundedRectangle (np.expanded (1.5f), 5.0f);
         {
-            g.setColour (col::red.withAlpha (0.07f * (float) i));
-            g.drawText ("NOCTURN", 24 - i, 22 - i, 300, 36, juce::Justification::left);
+            juce::Graphics::ScopedSaveState ss (g);
+            juce::Path clip; clip.addRoundedRectangle (np, 4.0f); g.reduceClipRegion (clip);
+            g.drawImage (metal::backplate(), np, juce::RectanglePlacement::fillDestination);
+            g.setColour (juce::Colours::black.withAlpha (0.55f)); g.fillRect (np);
+            g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.6f), 0, np.getY(), juce::Colours::transparentBlack, 0, np.getY() + 7, false));
+            g.fillRect (np);
         }
-        g.setColour (col::text);
-        g.drawText ("NOCTURN", 24, 22, 300, 36, juce::Justification::left);
-        // red slash mark
-        g.setColour (col::red); g.fillRect (226.0f, 30.0f, 3.0f, 22.0f);
-        g.setFont (fRegular (9.5f, 0.3f)); g.setColour (col::textFaint);
-        g.drawText ("SEMI-MODULAR", 238, 28, 140, 12, juce::Justification::left);
-        g.drawText ("DARK MATTER SYNTH", 238, 41, 140, 12, juce::Justification::left);
+        g.setColour (juce::Colours::white.withAlpha (0.14f));
+        g.drawLine (np.getX() + 4, np.getBottom() + 1.0f, np.getRight() - 4, np.getBottom() + 1.0f, 1.0f);
+        metal::drawScrew (g, { np.getX() + 10, np.getCentreY() }, 3.6f, 0.4f);
+        metal::drawScrew (g, { np.getRight() - 10, np.getCentreY() }, 3.6f, 2.1f);
+
+        // engraved / stamped lettering
+        auto stamp = [&g] (const juce::String& t, juce::Font f, juce::Rectangle<float> r, juce::Colour face)
+        {
+            g.setFont (f);
+            g.setColour (juce::Colours::black.withAlpha (0.85f)); g.drawText (t, r.translated (0, -1.0f), juce::Justification::left);
+            g.setColour (juce::Colours::white.withAlpha (0.16f)); g.drawText (t, r.translated (0, 1.0f), juce::Justification::left);
+            g.setColour (face); g.drawText (t, r, juce::Justification::left);
+        };
+        g.setColour (col::red); g.fillRoundedRectangle (np.getX() + 24, np.getY() + 12, 3.0f, 18.0f, 1.0f);
+        stamp ("STUKJE", fSemi (8.5f, 0.45f), { np.getX() + 34, np.getY() + 9, 80, 10 }, juce::Colour (0xff9d9a94));
+        stamp ("NOCTURN", fSemi (22.0f, 0.42f), { np.getX() + 33, np.getY() + 17, 200, 24 }, juce::Colour (0xffd9d6cf));
+        // model designation, silkscreened
+        g.setFont (fMedium (8.0f, 0.3f));
+        g.setColour (juce::Colour (0xff8a8780));
+        g.drawText ("MODEL N-01", (int) np.getRight() - 112, (int) np.getY() + 9, 90, 10, juce::Justification::right);
+        g.setColour (juce::Colour (0xff6c6a65));
+        g.drawText ("SEMI-MODULAR", (int) np.getRight() - 112, (int) np.getY() + 20, 90, 10, juce::Justification::right);
+        g.drawText ("SYNTHESIZER", (int) np.getRight() - 112, (int) np.getY() + 30, 90, 10, juce::Justification::right);
+        // power LED
+        const juce::Point<float> led (np.getRight() - 128, np.getY() + 14);
+        g.setColour (col::red.withAlpha (0.35f)); g.fillEllipse (led.x - 5, led.y - 5, 10, 10);
+        g.setColour (col::red); g.fillEllipse (led.x - 2.5f, led.y - 2.5f, 5, 5);
     }
 
     // voice / level readout
@@ -291,7 +314,6 @@ void NocturnContent::paint (juce::Graphics& g)
         g.setColour (col::textFaint); g.setFont (fMedium (9.5f, 0.2f));
         g.drawText ("OUT", 955, 30, 40, 14, juce::Justification::left);
     }
-    g.setColour (col::line); g.fillRect (14, 62, W - 28, 1);
 
     // ---- sections ------------------------------------------------------------------
     int seed = 11;
