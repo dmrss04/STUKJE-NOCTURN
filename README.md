@@ -3,7 +3,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/logo.png" alt="NOCTURN logo" width="96"><br>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
+    <img src="docs/images/logo-light.png" alt="NOCTURN logo" width="88">
+  </picture><br>
   <b>A semi-modular dark matter synthesizer for deep, distorted, cinematic techno.</b>
 </p>
 
