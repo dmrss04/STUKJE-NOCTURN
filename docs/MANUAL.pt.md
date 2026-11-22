@@ -21,13 +21,14 @@ Vermelho = caminho do áudio, ciano = controlo e modulação.
 | 05 Mod Envelope | Delay, Attack, Decay, Sustain, Release. Vai para o corte dos filtros (EG AMT) e para o patch bay. |
 | 06 Amp Envelope | ADSR do volume, com sensibilidade à velocidade. |
 | 07/08 LFO I e II | 6 formas (TRI, SAW, RAMP, SQR, S&H, DRIFT). **SYNC** ao tempo da DAW. O LFO I tem atalhos para pitch e cutoff. |
-| 09 Voice | MONO, LEGATO ou POLY (8 vozes), unison até x4 com detune e abertura estéreo, glide e pitch bend. |
+| 09 Voice | MONO, LEGATO ou POLY (8 vozes), unison até x4 com detune e abertura estéreo, pitch bend. |
 | 10 ESG | Processador de sinal externo: usa áudio de outra faixa (sidechain) como seguidor de envelope (fonte **ESG** no patch bay), passa esse áudio pelos filtros (INPUT) e pode disparar notas (GATE). |
 | 11 Patch Bay | Arrasta um cabo de uma saída (cima) para uma entrada (baixo). Até 8 cabos; a profundidade de cada um fica na barra por baixo (duplo clique = zero). Botão direito num cabo para o desligar. |
+| 13 Perform | **GLIDE** com modo ALWAYS (todas as notas deslizam) ou LEGATO (só notas sobrepostas, estilo acid). **Arpejador**: ARP liga, LATCH mantém o padrão, modos UP/DOWN/UP-DN/RAND/ORDER, 1 a 4 oitavas, rate sincronizado, GATE (100% = notas ligadas que deslizam) e SWING. |
 | 12 Efeitos | Drive (WARM, HARD, FOLD, CRUSH), chorus, delay ping-pong sincronizado e reverb grande. |
 
 ## Presets
-31 sons de fábrica em BASS, LEAD, PAD, SEQ e FX. Usa as setas ou clica no nome para escolher por categoria.
+40 sons de fábrica em BASS, ACID, ARP, LEAD, PAD, SEQ e FX (os ACID e ARP com o arpejador ligado: basta segurar um acorde). Usa as setas ou clica no nome para escolher por categoria.
 **SAVE** grava os teus sons em `Documentos\Stukje\NOCTURN\Presets` (ficheiros `.nocturn`).
 
 ## ESG com sidechain (exemplo Ableton Live)

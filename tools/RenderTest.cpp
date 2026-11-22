@@ -50,7 +50,7 @@ int main (int argc, char** argv)
 
         const juce::String cat (preset.category);
         const bool chord = p.voiceMode == 2;
-        const int root = (cat == "BASS") ? 36 : (cat == "PAD" ? 48 : 60);
+        const int root = (cat == "BASS" || cat == "ACID") ? 36 : ((cat == "PAD" || cat == "ARP") ? 48 : 60);
         const int totalBlocks = (int) (sr * 5.0 / block);
         juce::AudioBuffer<float> out (2, totalBlocks * block);
         double peak = 0, sumSq = 0; bool bad = false;
@@ -61,7 +61,12 @@ int main (int argc, char** argv)
             const double t = (double) b * block / sr;
             // 8th-note pattern for the first 2.5 s, then release
             const int step = (int) (t / 0.25), prevStep = (int) (((double) (b - 1) * block / sr) / 0.25);
-            if (t < 2.5 && (b == 0 || step != prevStep))
+            if (p.arpOn)
+            {
+                if (b == 0)
+                    for (int k : { 0, 3, 7 }) midi.addEvent (juce::MidiMessage::noteOn (1, root + k, (juce::uint8) 110), 1);
+            }
+            else if (t < 2.5 && (b == 0 || step != prevStep))
             {
                 static const int seq[] { 0, 0, 12, 0, 3, 0, 7, 10, 0, 12 };
                 const int note = root + seq[step % 10];

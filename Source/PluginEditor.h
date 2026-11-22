@@ -13,7 +13,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int W = 1320, H = 900;
+    static constexpr int W = 1320, H = 960;
 
 private:
     struct Section { juce::Rectangle<int> r; juce::String idx, title; juce::Colour accent; };

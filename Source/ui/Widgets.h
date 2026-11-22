@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Theme.h"
+#include "Metal.h"
 #include "../SynthEngine.h"
 
 namespace ms::ui
@@ -82,8 +83,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat().reduced (0.5f);
-        g.setColour (col::bg); g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (col::line); g.drawRoundedRectangle (r, 4.0f, 1.0f);
+        metal::drawRecess (g, r, 4.0f);
         const float w = r.getWidth() / (float) std::max (1, items.size());
         for (int i = 0; i < items.size(); ++i)
         {
@@ -94,7 +94,7 @@ public:
                 g.setColour (colour.withAlpha (0.16f)); g.fillRoundedRectangle (cell.reduced (2.0f), 3.0f);
                 g.setColour (colour); g.fillRect (cell.getCentreX() - w * 0.25f, cell.getBottom() - 3.0f, w * 0.5f, 1.5f);
             }
-            if (i > 0) { g.setColour (col::line); g.fillRect (cell.getX(), cell.getY() + 5, 1.0f, cell.getHeight() - 10); }
+            if (i > 0) { g.setColour (juce::Colours::white.withAlpha (0.07f)); g.fillRect (cell.getX(), cell.getY() + 5, 1.0f, cell.getHeight() - 10); }
             g.setColour (on ? col::text : (i == hover ? col::textDim.brighter (0.3f) : col::textDim));
             g.setFont (fMedium (std::min (11.0f, r.getHeight() * 0.42f), 0.08f));
             g.drawFittedText (items[i], cell.toNearestInt().reduced (2, 0), juce::Justification::centred, 1);
@@ -126,8 +126,12 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat().reduced (0.5f);
-        g.setColour (on ? colour.withAlpha (0.12f) : col::bg); g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (on ? colour.withAlpha (0.6f) : col::line); g.drawRoundedRectangle (r, 4.0f, 1.0f);
+        juce::ColourGradient cap (juce::Colour (0xff2c2c33), 0, r.getY(), juce::Colour (0xff141418), 0, r.getBottom(), false);
+        g.setColour (juce::Colours::black.withAlpha (0.6f)); g.fillRoundedRectangle (r.translated (0, 1.5f), 4.0f);
+        g.setGradientFill (cap); g.fillRoundedRectangle (r, 4.0f);
+        if (on) { g.setColour (colour.withAlpha (0.10f)); g.fillRoundedRectangle (r, 4.0f); }
+        g.setColour (juce::Colours::white.withAlpha (0.10f)); g.drawLine (r.getX() + 4, r.getY() + 0.8f, r.getRight() - 4, r.getY() + 0.8f, 1.0f);
+        g.setColour (on ? colour.withAlpha (0.55f) : juce::Colours::black); g.drawRoundedRectangle (r, 4.0f, 1.0f);
         auto led = juce::Rectangle<float> (r.getX() + 8, r.getCentreY() - 3.5f, 7, 7);
         if (on) { g.setColour (colour.withAlpha (0.3f)); g.fillEllipse (led.expanded (3)); }
         g.setColour (on ? colour : col::textFaint); g.fillEllipse (led);
@@ -149,8 +153,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat();
-        g.setColour (col::bg); g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.0f);
+        metal::drawRecess (g, r, 4.0f);
         g.setColour (col::line.withAlpha (0.6f)); g.drawHorizontalLine ((int) r.getCentreY(), r.getX() + 4, r.getRight() - 4);
 
         // find a rising zero crossing for a stable display
@@ -186,9 +189,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat();
-        juce::ColourGradient bg (col::bg, r.getX(), r.getY(), juce::Colour (0xff0a0a0f), r.getX(), r.getBottom(), false);
-        g.setGradientFill (bg); g.fillRoundedRectangle (r, 6.0f);
-        g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 6.0f, 1.0f);
+        metal::drawRecess (g, r, 6.0f);
 
         auto plot = r.reduced (10, 8);
         auto xOf = [&] (float hz) { return plot.getX() + plot.getWidth() * std::log (hz / 20.0f) / std::log (1000.0f); };
@@ -246,8 +247,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat();
-        g.setColour (col::bg); g.fillRoundedRectangle (r, 5.0f);
-        g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+        metal::drawRecess (g, r, 5.0f);
         auto pr = r.reduced (8, 7);
         auto t = [] (float s) { return std::log1p (s * 12.0f); };
         const float dl = ids[0].isEmpty() ? 0.0f : t (val (0)), at = t (val (1)), de = t (val (2)), su = val (3), re = t (val (4));

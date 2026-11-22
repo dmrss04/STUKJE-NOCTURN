@@ -170,10 +170,20 @@ void PatchBay::mouseMove (const juce::MouseEvent& e)
 
 void PatchBay::drawJack (juce::Graphics& g, juce::Point<float> c, bool lit, juce::Colour colour) const
 {
-    if (lit) { g.setColour (colour.withAlpha (0.18f)); g.fillEllipse (c.x - 13, c.y - 13, 26, 26); }
-    g.setColour (juce::Colour (0xff2a2a33)); g.fillEllipse (c.x - 9, c.y - 9, 18, 18);
-    g.setColour (lit ? colour : col::lineHi); g.drawEllipse (c.x - 9, c.y - 9, 18, 18, 1.4f);
-    g.setColour (juce::Colours::black); g.fillEllipse (c.x - 4.5f, c.y - 4.5f, 9, 9);
+    if (lit) { g.setColour (colour.withAlpha (0.2f)); g.fillEllipse (c.x - 14, c.y - 14, 28, 28); }
+    juce::Path hex; // hex nut
+    for (int i = 0; i < 6; ++i)
+    {
+        const float a = juce::MathConstants<float>::pi / 3.0f * (float) i + 0.26f;
+        const juce::Point<float> p (c.x + std::cos (a) * 10.5f, c.y + std::sin (a) * 10.5f);
+        if (i == 0) hex.startNewSubPath (p); else hex.lineTo (p);
+    }
+    hex.closeSubPath();
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8c8c94), c.x - 6, c.y - 8, juce::Colour (0xff26262c), c.x + 6, c.y + 9, false));
+    g.fillPath (hex);
+    g.setColour (lit ? colour : juce::Colours::black.withAlpha (0.8f)); g.strokePath (hex, juce::PathStrokeType (1.0f));
+    g.setColour (juce::Colour (0xff1b1b20)); g.fillEllipse (c.x - 6.5f, c.y - 6.5f, 13, 13);
+    g.setColour (juce::Colours::black); g.fillEllipse (c.x - 4.0f, c.y - 4.0f, 8, 8);
 }
 
 void PatchBay::paint (juce::Graphics& g)
@@ -191,8 +201,7 @@ void PatchBay::paint (juce::Graphics& g)
     // rails
     auto rail = [&] (float y, const juce::String& t, juce::Colour c)
     {
-        g.setColour (col::bg); g.fillRoundedRectangle (jackArea.getX() - 6, y - 15, jackArea.getWidth() + 12, 30, 15);
-        g.setColour (col::line); g.drawRoundedRectangle (jackArea.getX() - 6, y - 15, jackArea.getWidth() + 12, 30, 15, 1.0f);
+        metal::drawRecess (g, { jackArea.getX() - 6, y - 15, jackArea.getWidth() + 12, 30 }, 15.0f);
         juce::ignoreUnused (t, c);
     };
     rail (srcJack (1).y, "OUT", col::cyan);
@@ -221,8 +230,9 @@ void PatchBay::paint (juce::Graphics& g)
     {
         auto cell = slots[(size_t) i].cell.toFloat();
         const bool live = src[i] > 0 && dst[i] > 0;
-        g.setColour (live ? col::panelHi : col::bg); g.fillRoundedRectangle (cell, 4.0f);
-        g.setColour (live ? cableColour (i).withAlpha (0.5f) : col::line); g.drawRoundedRectangle (cell.reduced (0.5f), 4.0f, 1.0f);
+        metal::drawRecess (g, cell, 4.0f);
+        if (live) { g.setColour (cableColour (i).withAlpha (0.08f)); g.fillRoundedRectangle (cell, 4.0f);
+                    g.setColour (cableColour (i).withAlpha (0.45f)); g.drawRoundedRectangle (cell.reduced (0.5f), 4.0f, 1.0f); }
         g.setColour (live ? cableColour (i) : col::textFaint);
         g.fillEllipse (cell.getX() + 7, cell.getY() + 9, 6, 6);
         g.setFont (fMedium (9.0f, 0.04f));

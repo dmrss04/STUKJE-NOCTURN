@@ -66,6 +66,8 @@ MS_ID (choMix, "cho_mix")   MS_ID (choRate, "cho_rate") MS_ID (choDepth, "cho_de
 MS_ID (dlyMix, "dly_mix")   MS_ID (dlyDiv, "dly_div")   MS_ID (dlyFb, "dly_fb")     MS_ID (dlyTone, "dly_tone")
 MS_ID (revMix, "rev_mix")   MS_ID (revSize, "rev_size") MS_ID (revDamp, "rev_damp")
 MS_ID (masterVol, "master_vol")
+MS_ID (glideMode, "glide_mode") MS_ID (arpOn, "arp_on") MS_ID (arpMode, "arp_mode") MS_ID (arpDiv, "arp_div")
+MS_ID (arpOct, "arp_oct") MS_ID (arpGate, "arp_gate") MS_ID (arpSwing, "arp_swing") MS_ID (arpLatch, "arp_latch")
 #undef MS_ID
 inline juce::String modSrc (int i) { return "m" + juce::String (i + 1) + "_src"; }
 inline juce::String modDst (int i) { return "m" + juce::String (i + 1) + "_dst"; }
@@ -91,6 +93,8 @@ struct SynthParams
     float dlyMix = 0; int dlyDiv = 12; float dlyFb = 0.35f, dlyTone = 0.5f;
     float revMix = 0, revSize = 0.5f, revDamp = 0.5f;
     float masterDb = -6;
+    int glideMode = 0;
+    bool arpOn = false; int arpMode = 0, arpDiv = 6, arpOct = 1; float arpGate = 0.5f, arpSwing = 0; bool arpLatch = false;
 };
 
 inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
@@ -200,6 +204,15 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     fl (id::revDamp, "Reverb Damp", 0, 1, 0.5f);
     fl (id::masterVol, "Master Volume", -36, 6, -6, -6, "dB");
 
+    ch (id::glideMode, "Glide Mode", { "ALWAYS", "LEGATO" }, 0);
+    bl (id::arpOn, "Arp On", false);
+    ch (id::arpMode, "Arp Mode", { "UP", "DOWN", "UP/DN", "RAND", "ORDER" }, 0);
+    ch (id::arpDiv, "Arp Rate", syncDivNames(), 6);
+    ch (id::arpOct, "Arp Octaves", { "1", "2", "3", "4" }, 0);
+    fl (id::arpGate, "Arp Gate", 0.05f, 1.0f, 0.5f);
+    fl (id::arpSwing, "Arp Swing", 0, 1, 0);
+    bl (id::arpLatch, "Arp Latch", false);
+
     return { p.begin(), p.end() };
 }
 
@@ -246,6 +259,9 @@ public:
         p.dlyMix = f (id::dlyMix); p.dlyDiv = i (id::dlyDiv); p.dlyFb = f (id::dlyFb); p.dlyTone = f (id::dlyTone);
         p.revMix = f (id::revMix); p.revSize = f (id::revSize); p.revDamp = f (id::revDamp);
         p.masterDb = f (id::masterVol);
+        p.glideMode = i (id::glideMode);
+        p.arpOn = b (id::arpOn); p.arpMode = i (id::arpMode); p.arpDiv = i (id::arpDiv); p.arpOct = i (id::arpOct) + 1;
+        p.arpGate = f (id::arpGate); p.arpSwing = f (id::arpSwing); p.arpLatch = b (id::arpLatch);
     }
 
 private:

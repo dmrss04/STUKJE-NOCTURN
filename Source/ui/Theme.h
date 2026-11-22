@@ -150,25 +150,33 @@ public:
             g.strokePath (arc, juce::PathStrokeType (trackW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
 
-        // body
+        // body: machined metal cap with knurled skirt
         const float br = radius - trackW * 2.6f;
-        juce::ColourGradient body (juce::Colour (0xff23232c), c.x - br * 0.4f, c.y - br * 0.6f,
-                                   juce::Colour (0xff09090c), c.x + br * 0.5f, c.y + br * 0.8f, true);
-        g.setGradientFill (body); g.fillEllipse (c.x - br, c.y - br, br * 2, br * 2);
-        g.setColour (juce::Colour (0xff3a3a46).withAlpha (s.isMouseOverOrDragging() ? 1.0f : 0.6f));
-        g.drawEllipse (c.x - br, c.y - br, br * 2, br * 2, 1.0f);
-        // knurl ring ticks
-        g.setColour (juce::Colours::white.withAlpha (0.04f));
-        for (int i = 0; i < 24; ++i)
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.fillEllipse (c.x - br - 1.0f, c.y - br + 2.0f, br * 2 + 2.0f, br * 2 + 2.0f);
+        juce::ColourGradient skirt (juce::Colour (0xff4a4a52), c.x, c.y - br, juce::Colour (0xff0d0d10), c.x, c.y + br, false);
+        g.setGradientFill (skirt); g.fillEllipse (c.x - br, c.y - br, br * 2, br * 2);
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        for (int i = 0; i < 36; ++i)
         {
-            const float t = (float) i / 24.0f * juce::MathConstants<float>::twoPi;
-            g.drawLine (c.x + std::sin (t) * br * 0.78f, c.y - std::cos (t) * br * 0.78f,
-                        c.x + std::sin (t) * br * 0.95f, c.y - std::cos (t) * br * 0.95f, 1.0f);
+            const float t = (float) i / 36.0f * juce::MathConstants<float>::twoPi;
+            g.drawLine (c.x + std::sin (t) * br * 0.80f, c.y - std::cos (t) * br * 0.80f,
+                        c.x + std::sin (t) * br * 0.99f, c.y - std::cos (t) * br * 0.99f, 1.0f);
         }
+        const float cr = br * 0.74f;
+        juce::ColourGradient cap (juce::Colour (0xff6a6a72), c.x - cr * 0.7f, c.y - cr * 0.8f, juce::Colour (0xff17171b), c.x + cr * 0.6f, c.y + cr * 0.9f, false);
+        cap.addColour (0.45, juce::Colour (0xff2e2e35));
+        g.setGradientFill (cap); g.fillEllipse (c.x - cr, c.y - cr, cr * 2, cr * 2);
+        g.setColour (juce::Colours::white.withAlpha (0.035f));
+        for (float k = 0.25f; k < 1.0f; k += 0.16f) g.drawEllipse (c.x - cr * k, c.y - cr * k, cr * 2 * k, cr * 2 * k, 0.8f);
+        g.setColour (juce::Colours::white.withAlpha (s.isMouseOverOrDragging() ? 0.35f : 0.18f));
+        g.drawEllipse (c.x - cr, c.y - cr, cr * 2, cr * 2, 0.8f);
         // pointer
-        const float px = c.x + std::sin (ang) * br * 0.8f, py = c.y - std::cos (ang) * br * 0.8f;
-        const float qx = c.x + std::sin (ang) * br * 0.25f, qy = c.y - std::cos (ang) * br * 0.25f;
-        g.setColour (dim ? col::textDim : juce::Colours::white.withAlpha (0.92f));
+        const float px = c.x + std::sin (ang) * br * 0.95f, py = c.y - std::cos (ang) * br * 0.95f;
+        const float qx = c.x + std::sin (ang) * br * 0.35f, qy = c.y - std::cos (ang) * br * 0.35f;
+        g.setColour (juce::Colours::black.withAlpha (0.7f));
+        g.drawLine (qx, qy + 1.0f, px, py + 1.0f, std::max (2.0f, br * 0.11f));
+        g.setColour (dim ? col::textDim : juce::Colour (0xfff2efe8));
         g.drawLine (qx, qy, px, py, std::max (1.6f, br * 0.09f));
     }
 

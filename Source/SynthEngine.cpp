@@ -251,6 +251,7 @@ void SynthEngine::reset()
     if (oversampler) oversampler->reset();
     drive.reset(); chorus.reset(); delay.reset(); reverb.reset(); dcL.reset(); dcR.reset();
     numHeld = 0; sustainPedal = false; esgFollower = 0; esgGateOpen = false;
+    numArpKeys = numPhysKeys = 0; arpCurrentNote = -1; arpOffCountdown = -1.0; arpPhase = 0;
 }
 
 int SynthEngine::getLatencySamples() const
@@ -261,12 +262,16 @@ int SynthEngine::getLatencySamples() const
 void SynthEngine::allNotesOff (bool hard)
 {
     numHeld = 0;
+    numArpKeys = numPhysKeys = 0; arpCurrentNote = -1; arpOffCountdown = -1.0;
     for (auto& v : voices) { if (hard) v.kill(); else v.release(); v.sustained = false; }
 }
 
 void SynthEngine::noteOn (int note, float vel, const SynthParams& p)
 {
-    const bool glideOn = p.glide > 0.0005f && hasLastPitch;
+    bool anyHeld = false;
+    for (auto& v : voices) anyHeld |= v.isActive() && (v.held || v.sustained);
+    // ALWAYS: every note glides from the last one. LEGATO: only overlapping notes slide (acid style).
+    const bool glideOn = p.glide > 0.0005f && hasLastPitch && (p.glideMode == 0 || anyHeld);
 
     if (p.voiceMode == 2) // poly
     {
@@ -299,7 +304,7 @@ void SynthEngine::noteOn (int note, float vel, const SynthParams& p)
     if (p.voiceMode == 1 && gateHeld)
         v.legatoTo (note);
     else
-        v.start (note, vel, gateHeld || glideOn ? v.getPitch() : (float) note, glideOn || (gateHeld && p.glide > 0.0005f), p);
+        v.start (note, vel, glideOn ? v.getPitch() : (float) note, glideOn, p);
     lastPitch = (float) note; hasLastPitch = true;
 }
 
@@ -324,6 +329,61 @@ void SynthEngine::noteOff (int note, const SynthParams& p)
     if (numHeld > 0) { v.legatoTo (heldNotes[numHeld - 1]); lastPitch = (float) heldNotes[numHeld - 1]; }
     else if (sustainPedal) { v.held = false; v.sustained = true; }
     else v.release();
+}
+
+void SynthEngine::arpKeyOn (int note, float vel, const SynthParams& p, bool playing, double phaseInc)
+{
+    if (p.arpLatch && numPhysKeys == 0) numArpKeys = 0; // a fresh chord replaces the latched one
+    bool phys = false; for (int i = 0; i < numPhysKeys; ++i) phys |= physKeys[i] == note;
+    if (! phys && numPhysKeys < 32) physKeys[numPhysKeys++] = note;
+    bool have = false; for (int i = 0; i < numArpKeys; ++i) have |= arpKeys[i].note == note;
+    if (! have && numArpKeys < 32) arpKeys[numArpKeys++] = { note, vel };
+    if (numArpKeys == 1 && arpCurrentNote < 0)
+    {
+        arpStepCount = 0;
+        arpPendingStart = true;                 // first note sounds immediately, then follows the grid
+        if (! playing) arpPhase = 0.0;
+        juce::ignoreUnused (phaseInc);
+    }
+}
+
+void SynthEngine::arpKeyOff (int note, const SynthParams& p)
+{
+    for (int i = 0; i < numPhysKeys; ++i)
+        if (physKeys[i] == note) { std::copy (physKeys + i + 1, physKeys + numPhysKeys, physKeys + i); --numPhysKeys; break; }
+    if (p.arpLatch) return;
+    for (int i = 0; i < numArpKeys; ++i)
+        if (arpKeys[i].note == note) { std::copy (arpKeys + i + 1, arpKeys + numArpKeys, arpKeys + i); --numArpKeys; break; }
+    if (numArpKeys == 0) arpStop (p);
+}
+
+void SynthEngine::arpStop (const SynthParams& p)
+{
+    if (arpCurrentNote >= 0) noteOff (arpCurrentNote, p);
+    arpCurrentNote = -1; arpOffCountdown = -1.0; numArpKeys = 0;
+}
+
+int SynthEngine::arpNextNote (const SynthParams& p, float& vel)
+{
+    ArpKey base[32]; const int nk = numArpKeys;
+    std::copy (arpKeys, arpKeys + nk, base);
+    if (p.arpMode != 4) std::sort (base, base + nk, [] (const ArpKey& a, const ArpKey& b) { return a.note < b.note; });
+    ArpKey seq[128]; int L = 0;
+    for (int o = 0; o < std::clamp (p.arpOct, 1, 4); ++o)
+        for (int k = 0; k < nk && L < 128; ++k) seq[L++] = { std::min (127, base[k].note + 12 * o), base[k].vel };
+    if (L == 0) return 60;
+    const int k = arpStepCount++;
+    int idx = 0;
+    switch (p.arpMode)
+    {
+        case 0: idx = k % L; break;
+        case 1: idx = L - 1 - k % L; break;
+        case 2: { if (L < 2) { idx = 0; break; } const int period = 2 * L - 2; const int m = k % period; idx = m < L ? m : period - m; break; }
+        case 3: idx = (int) (arpRng.uni() * (float) L) % L; break;
+        default: idx = k % L; break;
+    }
+    vel = seq[idx].vel;
+    return seq[idx].note;
 }
 
 void SynthEngine::handleMidi (const juce::MidiMessage& m, const SynthParams& p)
@@ -440,12 +500,74 @@ void SynthEngine::process (juce::AudioBuffer<float>& buffer, const juce::MidiBuf
     juce::FloatVectorOperations::clear (R, n2);
 
     int cursor = 0;
-    for (const auto md : midi)
+    const double arpBeats = syncDivBeats (p.arpDiv);
+    const double phaseInc = safeBpm / 60.0 / baseRate / (2.0 * arpBeats); // one phase cycle = two steps (swing pair)
+
+    if (p.arpOn != arpWasOn)
     {
-        const int at = juce::jlimit (0, n2, md.samplePosition * 2);
-        renderVoices (cursor, at - cursor, p, g, L, R);
-        cursor = at;
-        handleMidi (md.getMessage(), p);
+        if (p.arpOn) { allNotesOff (false); numArpKeys = numPhysKeys = 0; arpCurrentNote = -1; }
+        else arpStop (p);
+        arpWasOn = p.arpOn;
+    }
+
+    if (! p.arpOn)
+    {
+        for (const auto md : midi)
+        {
+            const int at = juce::jlimit (0, n2, md.samplePosition * 2);
+            renderVoices (cursor, at - cursor, p, g, L, R);
+            cursor = at;
+            handleMidi (md.getMessage(), p);
+        }
+    }
+    else
+    {
+        if (! p.arpLatch && numPhysKeys == 0 && numArpKeys > 0) arpStop (p);
+        if (playing) { const double ph = ppq / (2.0 * arpBeats); arpPhase = ph - std::floor (ph); }
+        const double s1 = 0.5 + 0.25 * p.arpSwing;
+        const bool tie = p.arpGate >= 0.98f;
+        auto it = midi.begin();
+        auto renderTo = [&] (int i) { renderVoices (cursor, 2 * i - cursor, p, g, L, R); cursor = 2 * i; };
+
+        for (int i = 0; i < n; ++i)
+        {
+            for (; it != midi.end() && (*it).samplePosition <= i; ++it)
+            {
+                const auto msg = (*it).getMessage();
+                renderTo (i);
+                if (msg.isNoteOn()) arpKeyOn (msg.getNoteNumber(), msg.getFloatVelocity(), p, playing, phaseInc);
+                else if (msg.isNoteOff()) arpKeyOff (msg.getNoteNumber(), p);
+                else if (msg.isController() && msg.getControllerNumber() == 64) {}
+                else handleMidi (msg, p);
+            }
+
+            if (arpOffCountdown >= 0.0)
+            {
+                arpOffCountdown -= 1.0;
+                if (arpOffCountdown < 0.0 && arpCurrentNote >= 0) { renderTo (i); noteOff (arpCurrentNote, p); arpCurrentNote = -1; }
+            }
+
+            const double prev = arpPhase;
+            arpPhase += phaseInc;
+            bool step = false;
+            if (arpPhase >= 1.0) { arpPhase -= std::floor (arpPhase); step = true; }
+            else if (prev < s1 && arpPhase >= s1) step = true;
+            if (arpPendingStart) { step = true; arpPendingStart = false; }
+
+            if (step && numArpKeys > 0)
+            {
+                renderTo (i);
+                float vel = 0.8f;
+                const int note = arpNextNote (p, vel);
+                const int prevNote = arpCurrentNote;
+                if (prevNote >= 0 && ! tie) noteOff (prevNote, p);
+                noteOn (note, vel, p);
+                if (prevNote >= 0 && tie && prevNote != note) noteOff (prevNote, p);
+                arpCurrentNote = note;
+                const double stepLen = (arpPhase < s1 ? s1 : 1.0 - s1) / phaseInc;
+                arpOffCountdown = tie ? -1.0 : std::max (1.0, (double) p.arpGate * stepLen);
+            }
+        }
     }
 
     // ESG gate trigger (block-rate)

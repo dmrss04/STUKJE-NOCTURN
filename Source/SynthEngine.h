@@ -105,6 +105,17 @@ private:
     void allNotesOff (bool hard);
     void renderVoices (int start, int num, const SynthParams& p, const GlobalMod& g, float* L, float* R);
 
+    // ---- arpeggiator ----
+    void arpKeyOn (int note, float vel, const SynthParams& p, bool playing, double phaseInc);
+    void arpKeyOff (int note, const SynthParams& p);
+    void arpStop (const SynthParams& p);
+    int arpNextNote (const SynthParams& p, float& vel);
+    struct ArpKey { int note; float vel; };
+    ArpKey arpKeys[32] {}; int numArpKeys = 0;   // notes the arp plays (in played order)
+    int physKeys[32] {}; int numPhysKeys = 0;     // keys physically held
+    double arpPhase = 0; int arpStepCount = 0; int arpCurrentNote = -1; double arpOffCountdown = -1;
+    bool arpWasOn = false, arpPendingStart = false; dsp::Rng arpRng;
+
     double baseRate = 44100, osRate = 88200;
     int maxBlock = 512;
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;

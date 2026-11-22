@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dmrss04/STUKJE-NOCTURN/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v1.0.0-ff2a3c?style=for-the-badge"></a>
+  <a href="https://github.com/dmrss04/STUKJE-NOCTURN/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v1.1.0-ff2a3c?style=for-the-badge"></a>
   <img alt="Format" src="https://img.shields.io/badge/format-VST3%20%7C%20Standalone-15151c?style=for-the-badge">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64-15151c?style=for-the-badge">
   <img alt="Built with JUCE" src="https://img.shields.io/badge/built%20with-JUCE%208-38e6ff?style=for-the-badge&labelColor=15151c">
@@ -18,7 +18,7 @@
 
 **NOCTURN** is a dual-oscillator, semi-modular synthesizer built around a pair of screaming two-pole filters and a virtual cable patch bay. It was designed for the darker end of electronic music: the menacing, overdriven basses and leads of industrial techno, and the vast, glowing pads and arpeggios of cinematic melodic techno.
 
-It ships with **31 factory presets** and an original interface where red marks the audio path and cyan marks control and modulation.
+It ships with **40 factory presets**, a built-in **arpeggiator**, and an original interface styled like worn, machined metal hardware. Red marks the audio path, cyan marks modulation, and amber marks performance controls.
 
 <p align="center">
   <img src="docs/images/screenshot.png" alt="NOCTURN interface" width="100%">
@@ -30,10 +30,12 @@ It ships with **31 factory presets** and an original interface where red marks t
 - **Aggressive HP → LP filters.** Two zero-delay-feedback, "35"-style two-pole filters in series, with saturation inside the feedback loop. Push the peak and they scream, then self-oscillate.
 - **Patch bay with real cables.** Drag a cable from any of 10 outputs to any of 14 inputs, with up to 8 cables at once. Each cable has its own depth, and a pulse travels along it while it's modulating.
 - **External Signal Processor (ESG).** Feed any track in through the sidechain to use it as an envelope follower, run it through the filters, or let it trigger notes.
-- **Mono, legato or 8-voice poly**, with up to **4× unison** (detune and stereo spread), glide and pitch bend.
+- **Mono, legato or 8-voice poly**, with up to **4× unison** (detune and stereo spread) and pitch bend.
+- **Glide with two modes.** *Always* glides every note. *Legato* only slides between overlapping notes, for classic acid slides.
+- **Built-in arpeggiator.** Up, down, up/down, random and as-played, across 1 to 4 octaves. Rate is synced to the host (1/4 to 1/32, triplets and dotted), with gate, swing and latch. A gate of 100% ties notes, so they slide in legato mode.
 - **Built-in effects:** drive (Warm, Hard, Fold, Crush), stereo chorus, tempo-synced ping-pong delay, and a large 8-line FDN reverb.
 - **2× oversampled** voice and drive path, a soft output ceiling and a DC blocker, so the filters can go wild without wrecking your mix.
-- **Resizable interface** (60% to 160%) with live filter-response and envelope displays, an oscilloscope and a playable keyboard.
+- **Hardware-style interface:** brushed and worn metal plates, screws, machined knobs with LED rings and hex-nut patch jacks. It resizes from 60% to 160%, and includes live filter-response and envelope displays, an oscilloscope and a playable keyboard.
 
 ## The patch bay
 
@@ -64,18 +66,37 @@ Drag from an output to an input to patch it, and set the depth on the strip belo
 | **Voice** | Mono, legato or poly, unison ×1 to ×4, detune, spread, glide, bend range. |
 | **ESG** | Input level, sensitivity, gate threshold, gate trigger. |
 
+## Perform: glide and arpeggiator
+
+<p align="center">
+  <img src="docs/images/perform.png" alt="Perform panel" width="85%">
+</p>
+
+| Control | What it does |
+|---|---|
+| **Glide** + **Always / Legato** | Portamento time, and whether every note glides or only overlapping (legato) notes slide. |
+| **ARP** / **LATCH** | Switches the arpeggiator on. Latch keeps the pattern running after you let go of the keys, and a new chord replaces it. |
+| **Mode** | Up, Down, Up/Down, Random, Order (as played). |
+| **Octaves** | Spreads the pattern across 1 to 4 octaves. |
+| **Rate** | Step length, synced to the host tempo. The first note sounds the moment you press a key, and the pattern then locks to the grid. |
+| **Gate** / **Swing** | Note length (100% = tied, so notes slide in legato mode) and shuffle on every second step. |
+
+Try **Acid Liturgy**, **Funeral 303** or **Leather Arp**, hold a chord, and you're there.
+
 ## Factory presets
 
-| Bass | Lead | Pad | Sequence | FX |
-|---|---|---|---|---|
-| Obsidian Bass | Chrome Saw | Midnight Choir | Lunar Arp | Sample & Dread |
-| Black Leather | Sirens of Ash | Cold Monolith | Black Glass Pluck | Turbine Rise |
-| Sub Pressure | Industrial Hook | Ether Cathedral | Pulse Engine | ESG Ghost Filter |
-| Acid Cathedral | Anymatic Lead | Ashfall | Gesture Stab | Static Wind |
-| Rubber Gate | Mono Razor | Velour Dark | Hollow Ticks | Drone Ritual |
-| Iron Pulse | Velvet Knife | Abyss Strings | Neon Sequence | |
-| Nocturn Reese | | | | |
-| Thump Engine | | | | |
+| Bass | Acid | Arp | Lead | Pad | Sequence | FX |
+|---|---|---|---|---|---|---|
+| Obsidian Bass | Acid Liturgy ⟳ | Leather Arp ⟳ | Chrome Saw | Midnight Choir | Lunar Arp | Sample & Dread |
+| Black Leather | Funeral 303 ⟳ | Chrome Sequencer ⟳ | Sirens of Ash | Cold Monolith | Black Glass Pluck | Turbine Rise |
+| Sub Pressure | Rave Inquisition ⟳ | Black Mass Arp ⟳ | Industrial Hook | Ether Cathedral | Pulse Engine | ESG Ghost Filter |
+| Acid Cathedral | Hydraulic Acid | Steel Pulse Arp ⟳ | Anymatic Lead | Ashfall | Gesture Stab | Static Wind |
+| Rubber Gate | | Gothic Stab Arp ⟳ | Mono Razor | Velour Dark | Hollow Ticks | Drone Ritual |
+| Iron Pulse | | | Velvet Knife | Abyss Strings | Neon Sequence | |
+| Nocturn Reese | | | | | | |
+| Thump Engine | | | | | | |
+
+⟳ = the arpeggiator is on: hold a chord.
 
 Click **SAVE** to store your own sounds. They are saved as `.nocturn` files in `Documents\Stukje\NOCTURN\Presets` and appear under **USER** in the preset menu.
 
@@ -112,12 +133,12 @@ Finally, it writes the installer to `dist\`.
 
 ```
 Source/
-  SynthEngine.*       voices, modulation, oversampling, effects chain
+  SynthEngine.*       voices, modulation, arpeggiator, oversampling, effects chain
   dsp/Core.h          oscillators, 35-style HP/LP filters, envelopes
   dsp/Effects.h       drive, ping-pong delay, FDN reverb
-  FactoryPresets.cpp  the 31 factory sounds
-  ui/                 look and feel, widgets, patch bay
-tools/                offline render test, VST3 host test, UI snapshot
+  FactoryPresets.cpp  the 40 factory sounds
+  ui/                 look and feel, metal rendering, widgets, patch bay
+tools/                offline render test, VST3 host test, UI snapshot, banner script
 installer/            Inno Setup script
 ```
 

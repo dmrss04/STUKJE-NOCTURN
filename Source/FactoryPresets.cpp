@@ -4,7 +4,8 @@
 //  o1_wave 0 SAW 1 PULSE 2 TRI 3 NOISE | o2_wave 0 SAW 1 SQR 2 NARROW 3 TRI 4 RING
 //  octave 0=32' 1=16' 2=8' 3=4' | voice_mode 0 MONO 1 LEGATO 2 POLY | unison index 0..3 = 1..4 voices
 //  lfo wave 0 TRI 1 SAW 2 RAMP 3 SQR 4 S&H 5 DRIFT | div 4=1/4 5=1/8 6=1/16 11=1/4D 12=1/8D 13=1/16D
-//  drive 0 WARM 1 HARD 2 FOLD 3 CRUSH
+//  drive 0 WARM 1 HARD 2 FOLD 3 CRUSH | glide_mode 0 ALWAYS 1 LEGATO
+//  arp_mode 0 UP 1 DOWN 2 UP/DN 3 RAND 4 ORDER | arp_oct index 0..3 = 1..4 octaves | arp_gate 1.0 = tie (slides)
 //  sources 1 LFO1 2 LFO2 3 MODEG 4 AMPEG 5 VELO 6 WHEEL 7 PRESS 8 KEY 9 RAND 10 ESG
 //  dests 1 PITCH 2 V1P 3 V2P 4 PW 5 V1L 6 V2L 7 NOISE 8 HPCUT 9 HPPEAK 10 LPCUT 11 LPPEAK 12 DRIVE 13 AMP 14 PAN
 
@@ -71,6 +72,74 @@ const std::vector<FactoryPreset>& getFactoryPresets()
             { "lp_cut", 400 }, { "lp_peak", 0.2f }, { "flt_env", 0.2f },
             { "eg2_d", 0.35f }, { "eg2_s", 0.0f }, { "eg2_r", 0.1f },
             { "drv_mode", 1 }, { "drv_amt", 0.5f }, { "master_vol", -2 } } },
+
+        // ------------------------------------------------------------------ ACID
+        { "Acid Liturgy", "ACID", {
+            { "voice_mode", 1 }, { "glide", 0.035f }, { "o1_oct", 1 },
+            { "lp_cut", 300 }, { "lp_peak", 0.82f }, { "flt_env", 0.7f }, { "flt_drive", 0.6f },
+            { "eg1_d", 0.2f }, { "eg1_s", 0.0f }, { "eg2_s", 0.9f }, { "eg2_r", 0.05f },
+            { "m1_src", 5 }, { "m1_dst", 10 }, { "m1_amt", 0.25f },
+            { "arp_on", 1 }, { "arp_mode", 2 }, { "arp_div", 6 }, { "arp_oct", 1 }, { "arp_gate", 0.6f },
+            { "drv_amt", 0.3f }, { "dly_mix", 0.18f }, { "dly_div", 12 }, { "dly_fb", 0.35f }, { "master_vol", -5 } } },
+
+        { "Funeral 303", "ACID", {
+            { "voice_mode", 0 }, { "glide", 0.05f }, { "o1_oct", 1 },
+            { "lp_cut", 220 }, { "lp_peak", 0.88f }, { "flt_env", 0.8f }, { "flt_drive", 0.8f },
+            { "eg1_d", 0.3f }, { "eg1_s", 0.0f }, { "eg2_s", 1.0f }, { "eg2_r", 0.06f },
+            { "arp_on", 1 }, { "arp_mode", 0 }, { "arp_div", 6 }, { "arp_oct", 1 }, { "arp_gate", 0.8f }, { "arp_swing", 0.2f },
+            { "drv_mode", 0 }, { "drv_amt", 0.4f }, { "master_vol", -6 } } },
+
+        { "Rave Inquisition", "ACID", {
+            { "o1_wave", 1 }, { "o1_pw", 0.4f }, { "o1_oct", 1 }, { "sub_level", 0.3f },
+            { "lp_cut", 450 }, { "lp_peak", 0.9f }, { "flt_env", 0.6f }, { "flt_drive", 0.5f }, { "eg1_d", 0.16f },
+            { "eg2_d", 0.2f }, { "eg2_s", 0.3f }, { "eg2_r", 0.06f },
+            { "arp_on", 1 }, { "arp_mode", 3 }, { "arp_div", 6 }, { "arp_oct", 1 }, { "arp_gate", 0.45f },
+            { "drv_mode", 1 }, { "drv_amt", 0.5f }, { "dly_mix", 0.2f }, { "dly_div", 12 }, { "master_vol", -5 } } },
+
+        { "Hydraulic Acid", "ACID", {
+            { "voice_mode", 1 }, { "glide", 0.09f }, { "glide_mode", 1 }, { "o1_oct", 1 },
+            { "o2_wave", 1 }, { "o2_oct", 1 }, { "o2_level", 0.5f },
+            { "lp_cut", 250 }, { "lp_peak", 0.75f }, { "flt_env", 0.55f }, { "flt_drive", 0.65f }, { "eg1_d", 0.25f },
+            { "lfo1_sync", 1 }, { "lfo1_div", 2 }, { "m1_src", 1 }, { "m1_dst", 10 }, { "m1_amt", 0.35f },
+            { "eg2_s", 1.0f }, { "eg2_r", 0.08f }, { "drv_mode", 2 }, { "drv_amt", 0.3f }, { "drv_mix", 0.6f }, { "master_vol", -5 } } },
+
+        // ------------------------------------------------------------------ ARP
+        { "Leather Arp", "ARP", {
+            { "unison", 1 }, { "uni_detune", 0.25f }, { "uni_spread", 0.5f },
+            { "o1_oct", 1 }, { "o2_oct", 1 }, { "o2_level", 0.7f }, { "o2_fine", 10 },
+            { "lp_cut", 700 }, { "lp_peak", 0.45f }, { "flt_env", 0.5f }, { "flt_drive", 0.7f }, { "eg1_d", 0.18f },
+            { "eg2_d", 0.3f }, { "eg2_s", 0.4f }, { "eg2_r", 0.08f },
+            { "arp_on", 1 }, { "arp_mode", 0 }, { "arp_div", 6 }, { "arp_gate", 0.5f }, { "arp_swing", 0.15f },
+            { "drv_mode", 1 }, { "drv_amt", 0.45f }, { "master_vol", -4 } } },
+
+        { "Chrome Sequencer", "ARP", {
+            { "o1_wave", 1 }, { "o1_pw", 0.25f }, { "o2_wave", 4 }, { "o2_semi", 7 }, { "o2_level", 0.4f },
+            { "hp_cut", 250 }, { "lp_cut", 2200 }, { "lp_peak", 0.5f }, { "flt_env", 0.3f },
+            { "eg2_d", 0.2f }, { "eg2_s", 0.0f }, { "eg2_r", 0.1f },
+            { "arp_on", 1 }, { "arp_mode", 4 }, { "arp_div", 6 }, { "arp_oct", 1 }, { "arp_gate", 0.35f },
+            { "dly_mix", 0.3f }, { "dly_div", 12 }, { "dly_fb", 0.45f }, { "rev_mix", 0.25f }, { "master_vol", -4 } } },
+
+        { "Black Mass Arp", "ARP", {
+            { "voice_mode", 2 }, { "unison", 1 }, { "uni_detune", 0.25f },
+            { "lp_cut", 900 }, { "lp_peak", 0.4f }, { "flt_env", 0.55f }, { "eg1_d", 0.3f },
+            { "eg2_d", 0.4f }, { "eg2_s", 0.0f }, { "eg2_r", 0.3f },
+            { "arp_on", 1 }, { "arp_mode", 2 }, { "arp_div", 5 }, { "arp_oct", 2 }, { "arp_gate", 0.6f },
+            { "dly_mix", 0.3f }, { "dly_div", 11 }, { "dly_fb", 0.45f }, { "rev_mix", 0.45f }, { "rev_size", 0.8f }, { "master_vol", -6 } } },
+
+        { "Steel Pulse Arp", "ARP", {
+            { "o1_level", 0.4f }, { "o2_level", 0.7f }, { "o2_sync", 1 },
+            { "m1_src", 3 }, { "m1_dst", 3 }, { "m1_amt", 0.4f },
+            { "lp_cut", 1800 }, { "lp_peak", 0.35f }, { "flt_env", 0.2f }, { "eg1_d", 0.15f },
+            { "eg2_d", 0.15f }, { "eg2_s", 0.0f }, { "eg2_r", 0.06f },
+            { "arp_on", 1 }, { "arp_mode", 1 }, { "arp_div", 10 }, { "arp_oct", 1 }, { "arp_gate", 0.4f },
+            { "drv_mode", 1 }, { "drv_amt", 0.3f }, { "master_vol", -4 } } },
+
+        { "Gothic Stab Arp", "ARP", {
+            { "voice_mode", 2 }, { "o2_semi", 7 }, { "o2_level", 0.6f },
+            { "lp_cut", 1200 }, { "lp_peak", 0.3f }, { "flt_env", 0.5f }, { "eg1_d", 0.22f },
+            { "eg2_d", 0.3f }, { "eg2_s", 0.0f }, { "eg2_r", 0.25f },
+            { "arp_on", 1 }, { "arp_mode", 0 }, { "arp_div", 5 }, { "arp_gate", 0.5f },
+            { "drv_mode", 1 }, { "drv_amt", 0.25f }, { "rev_mix", 0.5f }, { "rev_size", 0.7f }, { "master_vol", -6 } } },
 
         // ------------------------------------------------------------------ LEAD
         { "Chrome Saw", "LEAD", {

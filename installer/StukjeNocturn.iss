@@ -2,7 +2,7 @@
 ; Build with build.ps1 -Installer (or: ISCC installer\StukjeNocturn.iss after a Release build).
 
 #define AppName "Stukje NOCTURN"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #define AppPublisher "Stukje"
 #define BuildDir "..\build\StukjeNocturn_artefacts\Release"
 

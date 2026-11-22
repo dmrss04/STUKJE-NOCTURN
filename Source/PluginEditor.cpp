@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "ui/Metal.h"
 
 using namespace ms::ui;
 namespace id = ms::id;
@@ -37,7 +38,7 @@ NocturnContent::NocturnContent (NocturnProcessor& p)
     knob (id::lfo2Rate, "RATE", C);
     // Voice
     selector (id::voiceMode, R, { "MONO", "LEGATO", "POLY" }); selector (id::unison, R, { "x1", "x2", "x3", "x4" });
-    knob (id::glide, "GLIDE"); knob (id::uniDetune, "DETUNE"); knob (id::uniSpread, "SPREAD"); knob (id::bendRange, "BEND");
+    knob (id::uniDetune, "DETUNE"); knob (id::uniSpread, "SPREAD"); knob (id::bendRange, "BEND");
     // ESG
     knob (id::esgLevel, "INPUT", C); knob (id::esgSens, "SENS", C); knob (id::esgThresh, "THRESH", C); toggle (id::esgGate, "GATE", C);
     // FX
@@ -46,6 +47,11 @@ NocturnContent::NocturnContent (NocturnProcessor& p)
     combo (id::dlyDiv); knob (id::dlyFb, "FEEDBACK"); knob (id::dlyTone, "TONE"); knob (id::dlyMix, "MIX");
     knob (id::revSize, "SIZE"); knob (id::revDamp, "DAMP"); knob (id::revMix, "MIX");
     knob (id::masterVol, "MASTER");
+    // Perform: glide + arpeggiator
+    knob (id::glide, "GLIDE", col::amber); selector (id::glideMode, col::amber, { "ALWAYS", "LEGATO" });
+    toggle (id::arpOn, "ARP", col::amber); toggle (id::arpLatch, "LATCH", col::amber);
+    selector (id::arpMode, col::amber); selector (id::arpOct, col::amber, { "1 OCT", "2 OCT", "3 OCT", "4 OCT" });
+    combo (id::arpDiv); knob (id::arpGate, "GATE", col::amber); knob (id::arpSwing, "SWING", col::amber);
 
     for (juce::Component* c : { (juce::Component*) &scope, (juce::Component*) &filterDisplay, (juce::Component*) &modEnvDisplay,
                                 (juce::Component*) &ampEnvDisplay, (juce::Component*) &patchBay })
@@ -189,8 +195,8 @@ void NocturnContent::resized()
     auto vc = add (x, yB, 180, hB, "09", "VOICE", col::red).reduced (12).withTrimmedTop (26); x += 180 + gap;
     at (id::voiceMode).setBounds (vc.removeFromTop (24)); vc.removeFromTop (6);
     at (id::unison).setBounds (vc.removeFromTop (24)); vc.removeFromTop (6);
-    row (vc.removeFromTop (64), { "glide", "uni_detune" });
-    row (vc.removeFromTop (64), { "uni_spread", "bend_range" });
+    row (vc.removeFromTop (64), { "uni_detune", "uni_spread" });
+    row (vc.removeFromTop (64), { "bend_range" });
 
     auto es = add (x, yB, W - m - x, hB, "10", "ESG", col::cyan).reduced (12).withTrimmedTop (26);
     row (es.removeFromTop (78), { "esg_level", "esg_sens" });
@@ -214,19 +220,41 @@ void NocturnContent::resized()
       row (r, { "dly_fb", "dly_tone", "dly_mix" }); }
     { auto r = cell (1, 1).withTrimmedTop (40); row (r, { "rev_size", "rev_damp", "rev_mix" }); }
 
-    keyboard.setBounds (m, yC + hC + gap, W - 2 * m, H - (yC + hC + gap) - 8);
-    keyboard.setKeyWidth ((float) (W - 2 * m) / 49.0f);
-    keyboard.setLowestVisibleKey (24);
+    // ---- row D: perform (glide + arp) and keyboard ---------------------------------
+    const int yD = yC + hC + gap, hD = H - yD - 12;
+    auto pf = add (m, yD, 720, hD, "13", "PERFORM", col::amber).reduced (12).withTrimmedTop (22);
+    {
+        auto glideCol = pf.removeFromLeft (84);
+        at (id::glide).setBounds (glideCol);
+        auto gm = pf.removeFromLeft (112).withTrimmedLeft (4);
+        at (id::glideMode).setBounds (gm.withHeight (26).withY (gm.getY() + 6));
+        pf.removeFromLeft (22);                                  // divider
+        auto knobs = pf.removeFromRight (124);
+        row (knobs, { "arp_gate", "arp_swing" });
+        auto l1 = pf.withHeight (26).withY (pf.getY() + 6);
+        auto l2 = l1.translated (0, 34);
+        at (id::arpOn).setBounds (l1.removeFromLeft (66)); l1.removeFromLeft (6);
+        at (id::arpLatch).setBounds (l1.removeFromLeft (76)); l1.removeFromLeft (6);
+        at (id::arpMode).setBounds (l1.reduced (0, 0).withTrimmedRight (6));
+        at (id::arpOct).setBounds (l2.removeFromLeft (230)); l2.removeFromLeft (8);
+        at (id::arpDiv).setBounds (l2.removeFromLeft (90));
+    }
+    keyboard.setBounds (m + 720 + gap, yD + 4, W - 2 * m - 720 - gap, hD - 4);
+    keyboard.setKeyWidth ((float) (W - 2 * m - 720 - gap) / 22.0f);
+    keyboard.setLowestVisibleKey (36);
 }
 
 void NocturnContent::paint (juce::Graphics& g)
 {
-    // backdrop
-    g.fillAll (col::bg);
-    juce::ColourGradient glow (col::redDeep.withAlpha (0.22f), 160, 0, col::bg.withAlpha (0.0f), 160, 420, true);
+    // backdrop: dark brushed faceplate with a faint coloured glow
+    g.drawImage (metal::backplate(), getLocalBounds().toFloat(), juce::RectanglePlacement::fillDestination);
+    g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRect (getLocalBounds());
+    juce::ColourGradient glow (col::redDeep.withAlpha (0.20f), 160, 0, juce::Colours::transparentBlack, 160, 420, true);
     g.setGradientFill (glow); g.fillRect (getLocalBounds());
-    juce::ColourGradient glow2 (col::cyanDeep.withAlpha (0.14f), (float) W - 200, (float) H, col::bg.withAlpha (0.0f), (float) W - 200, (float) H - 500, true);
-    g.setGradientFill (glow2); g.fillRect (getLocalBounds());
+    juce::ColourGradient vignette (juce::Colours::transparentBlack, (float) W * 0.5f, (float) H * 0.45f, juce::Colours::black.withAlpha (0.45f), 0, 0, true);
+    g.setGradientFill (vignette); g.fillRect (getLocalBounds());
+    for (auto p : { juce::Point<float> (7, 7), juce::Point<float> ((float) W - 7, 7), juce::Point<float> (7, (float) H - 7), juce::Point<float> ((float) W - 7, (float) H - 7) })
+        metal::drawScrew (g, p, 4.5f, 0.6f);
 
     // ---- logo ----------------------------------------------------------------------
     {
@@ -266,36 +294,34 @@ void NocturnContent::paint (juce::Graphics& g)
     g.setColour (col::line); g.fillRect (14, 62, W - 28, 1);
 
     // ---- sections ------------------------------------------------------------------
+    int seed = 11;
     for (auto& s : sections)
     {
         auto r = s.r.toFloat();
-        juce::ColourGradient pg (col::panelHi, r.getX(), r.getY(), col::panel, r.getX(), r.getBottom(), false);
-        g.setGradientFill (pg); g.fillRoundedRectangle (r, 8.0f);
-        g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 8.0f, 1.0f);
-        // accent tick + header
-        g.setColour (s.accent); g.fillRoundedRectangle (r.getX() + 12, r.getY() + 13, 14, 2.5f, 1.0f);
+        metal::drawPlate (g, r, seed++);
+        // silkscreened header
+        g.setColour (s.accent); g.fillRoundedRectangle (r.getX() + 20, r.getY() + 13, 12, 2.5f, 1.0f);
+        g.setColour (s.accent.withAlpha (0.25f)); g.fillRoundedRectangle (r.getX() + 18, r.getY() + 11, 16, 6.5f, 3.0f);
         g.setFont (fSemi (9.5f, 0.2f)); g.setColour (s.accent.withAlpha (0.9f));
-        g.drawText (s.idx, (int) r.getX() + 32, (int) r.getY() + 7, 20, 14, juce::Justification::left);
-        g.setFont (fSemi (11.0f, 0.22f)); g.setColour (col::text);
-        g.drawText (s.title, (int) r.getX() + 52, (int) r.getY() + 7, 300, 14, juce::Justification::left);
-        // corner brackets
-        g.setColour (col::lineHi);
-        g.fillRect (r.getRight() - 14, r.getBottom() - 4, 8.0f, 1.0f);
-        g.fillRect (r.getRight() - 5, r.getBottom() - 13, 1.0f, 9.0f);
+        g.drawText (s.idx, (int) r.getX() + 38, (int) r.getY() + 7, 20, 14, juce::Justification::left);
+        g.setFont (fSemi (11.0f, 0.22f)); g.setColour (juce::Colour (0xffe6e3dc).withAlpha (0.9f));
+        g.drawText (s.title, (int) r.getX() + 58, (int) r.getY() + 7, 300, 14, juce::Justification::left);
     }
 
     // FX sub-labels
     if (auto* d = byId.count (id::drvAmt) ? byId[id::drvAmt] : nullptr)
     {
         juce::ignoreUnused (d);
-        auto fx = sections.getLast().r.reduced (12).withTrimmedTop (26);
+        juce::Rectangle<int> fxr; for (auto& sec : sections) if (sec.idx == "12") fxr = sec.r;
+        auto fx = fxr.reduced (12).withTrimmedTop (26);
         const int cw = fx.getWidth() / 2, ch = fx.getHeight() / 2;
         const char* names[] { "DRIVE", "CHORUS", "DELAY", "REVERB" };
         for (int i = 0; i < 4; ++i)
         {
             auto c = juce::Rectangle<int> (fx.getX() + (i % 2) * cw, fx.getY() + (i / 2) * ch, cw, ch).reduced (4);
-            g.setColour (col::bg.withAlpha (0.5f)); g.fillRoundedRectangle (c.toFloat(), 6.0f);
-            g.setColour (col::line.withAlpha (0.7f)); g.drawRoundedRectangle (c.toFloat().reduced (0.5f), 6.0f, 1.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.28f)); g.fillRoundedRectangle (c.toFloat(), 6.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.7f)); g.drawRoundedRectangle (c.toFloat().reduced (0.5f), 6.0f, 1.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.07f)); g.drawLine ((float) c.getX() + 6, (float) c.getBottom() + 0.5f, (float) c.getRight() - 6, (float) c.getBottom() + 0.5f, 1.0f);
             g.setFont (fSemi (9.5f, 0.25f)); g.setColour (col::textDim);
             g.drawText (names[i], c.getX() + 8, c.getY() + 18, 60, 14, juce::Justification::left);
         }
@@ -335,7 +361,7 @@ void NocturnContent::showPresetMenu()
     proc.presets.refresh();
     juce::PopupMenu menu;
     std::map<juce::String, juce::PopupMenu> cats;
-    juce::StringArray order { "INIT", "BASS", "LEAD", "PAD", "SEQ", "FX", "USER" };
+    juce::StringArray order { "INIT", "BASS", "ACID", "ARP", "LEAD", "PAD", "SEQ", "FX", "USER" };
     const auto& entries = proc.presets.getEntries();
     for (int i = 0; i < entries.size(); ++i)
         cats[entries[i].category].addItem (i + 1, entries[i].name, true, i == proc.presets.getCurrentIndex());
